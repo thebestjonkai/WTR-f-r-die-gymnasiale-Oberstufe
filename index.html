@@ -1297,25 +1297,22 @@ function calcBinom() {
     ];
     if (hasL) rows.push(['Linke Grenze', m(PP + '(X \\le ' + kL + ') \\approx ' + dP(cum[kL]) + ' \\le ' + lim) + (kL + 1 <= nn ? '<span class="note">' + m(PP + '(X \\le ' + (kL + 1) + ') \\approx ' + dP(cum[kL + 1]) + ' > ' + lim) + '</span>' : '')]);
     if (hasR) rows.push(['Rechte Grenze', m(PP + '(X \\ge ' + kR + ') \\approx ' + dP(suf[kR]) + ' \\le ' + lim) + (kR - 1 >= 0 ? '<span class="note">' + m(PP + '(X \\ge ' + (kR - 1) + ') \\approx ' + dP(suf[kR - 1]) + ' > ' + lim) + '</span>' : '')]);
+    const terms = [hasL ? PP + '(X \\le ' + kL + ')' : null, hasR ? PP + '(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
+    rows.push(['Irrtumswahrscheinlichkeit', m('\\alpha = ' + terms + ' \\approx ' + dP(err))]);
     html += resList(rows);
 
     const h0 = m('H_0\\colon ' + H[0]), h1 = m('H_1\\colon ' + H[1]);
-    let regel, irrtum;
+    let regel;
     const nV = 'Erhält man bei ' + m('n = ' + nn) + ' Versuchen ';
-    const sig = ' und überschreitet damit das Signifikanzniveau ' + m(AH + ' = ' + aT) + ' nicht.';
     if (type === 'left') {
       regel = nV + 'höchstens ' + m(kL) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei mindestens ' + m(kL + 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens ' + m('\\alpha = P(X \\le ' + kL + ') \\approx ' + dP(err)) + sig;
     } else if (type === 'right') {
       regel = nV + 'mindestens ' + m(kR) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei höchstens ' + m(kR - 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens ' + m('\\alpha = P(X \\ge ' + kR + ') \\approx ' + dP(err)) + sig;
     } else {
       const cond = [hasL ? 'höchstens ' + m(kL) : null, hasR ? 'mindestens ' + m(kR) : null].filter(Boolean).join(' oder ');
       regel = nV + cond + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Liegt die Trefferzahl zwischen ' + m(accLo) + ' und ' + m(accHi) + ' (jeweils einschließlich), wird ' + m('H_0') + ' nicht verworfen.';
-      const terms = [hasL ? PP + '(X \\le ' + kL + ')' : null, hasR ? PP + '(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt ' + m('\\alpha = ' + terms + ' \\approx ' + dP(err)) + sig;
     }
-    html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + regel + '</p><p><b>Irrtumswahrscheinlichkeit:</b> ' + irrtum + '</p></div>';
+    html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + regel + '</p></div>';
     hout.innerHTML = html;
   } catch (e) { hout.innerHTML = errBox(e); }
 }
