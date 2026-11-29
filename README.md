@@ -8,7 +8,7 @@ Schreibweise und Verfahren sind dem TI-30X Pro nachempfunden.
 - **Wertetabelle** – f(x) und g(x) mit Startwert und Schrittweite
 - **Gleichungen** – Polynome bis Grad 4 (exakte Nullstellen, Scheitelpunkt), lineare Gleichungssysteme mit exakten Brüchen, auch mit einem Parameter links und rechts (Fallunterscheidung), numerischer Löser für beliebige Gleichungen
 - **Vektoren** – Skalar- und Kreuzprodukt, Beträge, Winkel, Flächen, Spatprodukt und Volumen
-- **Stochastik** – Binomialverteilung: P(X = k), P(X ≤ k), σ sowie Hypothesentest mit Signifikanzniveau widehat{α}, vorformulierter Entscheidungsregel und Irrtumswahrscheinlichkeit; Normalverteilung mit Wahrscheinlichkeiten, Dichte, Quantil und Sigma-Regeln
+- **Stochastik** – Binomialverteilung: P(X = k), P(X ≤ k), σ sowie Hypothesentest mit Signifikanzniveau $widehat{lpha}$, vorformulierter Entscheidungsregel und Irrtumswahrscheinlichkeit; Normalverteilung mit Wahrscheinlichkeiten, Dichte, Quantil und Sigma-Regeln
 - **Statistik** – Mittelwert, Standardabweichung, Quartile, lineare Regression
 
 ## Benutzung
