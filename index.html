@@ -6,14 +6,15 @@
 <title>Rechenkontrolle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
 /* Layout: eine Spalte, Werkzeugpult mit Reitern */
 :root{
   --bg:#e8ecf0; --panel:#ffffff; --soft:#f2f5f8; --ink:#16202b; --muted:#566273; --line:#d2d9e1;
   --accent:#1c64a6; --accent-ink:#ffffff; --bad:#b3261e;
-  --f-body:"IBM Plex Sans", system-ui, "Segoe UI", Roboto, sans-serif;
-  --f-cond:"IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --f-body:"KaTeX_Main", "Latin Modern Roman", "CMU Serif", "Cambria", "Times New Roman", serif;
+  --f-cond:var(--f-body);
   --f-mono:"IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace;
 }
 @media (prefers-color-scheme: dark){
@@ -29,10 +30,10 @@
   --accent:#6db0ea; --accent-ink:#0a1521; --bad:#ff8a80;
 }
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body)}
 .page{max-width:1240px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
 header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:22px}
-header.top h1{font:700 30px/1.1 var(--f-cond);letter-spacing:.01em;margin:0;text-wrap:balance}
+header.top h1{font:700 32px/1.1 var(--f-cond);margin:0;text-wrap:balance}
 header.top p{margin:0;color:var(--muted);max-width:65ch}
 .fatal{background:var(--panel);border:1px solid var(--bad);color:var(--bad);padding:14px 16px;border-radius:10px;margin-bottom:20px}
 
@@ -41,57 +42,59 @@ header.top p{margin:0;color:var(--muted);max-width:65ch}
 /* ---------- Werkzeuge ---------- */
 .tools{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px 22px;min-width:0}
 .tabs{display:flex;flex-wrap:wrap;gap:2px 6px;border-bottom:1px solid var(--line);margin-bottom:16px}
-.tab{all:unset;cursor:pointer;padding:8px 10px;font:600 14.5px var(--f-cond);letter-spacing:.02em;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
-.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab{all:unset;cursor:pointer;padding:8px 10px;font:16.5px var(--f-cond);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{font-weight:700;color:var(--ink);border-bottom-color:var(--accent)}
 .tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .lede{color:var(--muted);margin:0 0 14px;max-width:68ch}
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
-.seg button{all:unset;cursor:pointer;padding:6px 13px;font:600 13.5px var(--f-cond);color:var(--muted)}
+.seg button{all:unset;cursor:pointer;padding:5px 14px;font:16px var(--f-cond);color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px 12px}
 .fields.wide{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:0}
-.fld>span{font:600 12.5px var(--f-cond);letter-spacing:.03em;color:var(--muted)}
+.fld>span{font:16px var(--f-cond);color:var(--muted)}
 .fld>span em{font-style:normal;font-weight:500;opacity:.8}
-.fld input,.fld select,.fld textarea,.grid-in input{font:15px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--ink);width:100%;min-width:0}
+.fld input,.fld select,.fld textarea,.grid-in input,.vecgrid input{font:15px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--ink);width:100%;min-width:0}
 .fld textarea{resize:vertical;min-height:70px;line-height:1.4}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
 .span-all{grid-column:1/-1}
-.eqprev{margin:14px 0 0;padding:10px 12px;background:var(--soft);border-radius:8px;overflow-x:auto;font-size:16px}
-.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:24px;margin:14px 0 0}
-.res>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);min-width:0}
-.res dt{color:var(--muted);flex-shrink:0;max-width:55%}
-.res dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-x:auto;overflow-y:hidden}
-.res.single{grid-template-columns:minmax(0,1fr)}
+.eqprev{margin:16px 0 0;padding:12px 16px;background:var(--soft);border-radius:8px;overflow-x:auto;font-size:16px}
+.res{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);column-gap:28px;row-gap:12px;margin:16px 0 0;align-items:baseline}
+.res>div{display:contents}
+.res dt{color:var(--muted)}
+.res dd{margin:0;overflow-x:auto;overflow-y:hidden;padding-block:2px}
+@media (max-width:560px){.res{grid-template-columns:minmax(0,1fr);row-gap:2px}.res dd{margin-bottom:12px}}
 .approx{color:var(--muted);font-size:.92em;white-space:nowrap}
-.note{color:var(--muted);font-size:.86em;display:block}
+.note{color:var(--muted);font-size:.92em;display:block;margin-top:2px}
 .yes{color:var(--accent);font-weight:600}
-h3.case{font:600 15px var(--f-body);color:var(--ink);margin:22px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+h3.case{font:700 17px var(--f-body);color:var(--ink);margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .lede.tight{margin:6px 0 0}
 .formul{margin-top:16px;padding:12px 16px;background:var(--soft);border-radius:8px;max-width:78ch}
 .formul p{margin:0}
 .formul p+p{margin-top:10px}
 .err{color:var(--bad);margin:14px 0 0;font-weight:500}
 .err::before{content:"Fehler: ";font-weight:700}
-h3.sub{font:700 12.5px var(--f-cond);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 0 2px}
+h3.sub{font:700 19px var(--f-cond);color:var(--ink);margin:30px 0 10px}
+.katex{font-size:1.08em}
+.eqprev .katex,.res .katex-display{margin:0}
 .tablewrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:14px}
-table.vt{border-collapse:collapse;width:100%;font:14px var(--f-mono);font-variant-numeric:tabular-nums}
+table.vt{border-collapse:collapse;width:100%;font:16px var(--f-body);font-variant-numeric:tabular-nums}
 table.vt th,table.vt td{padding:5px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-table.vt th{font:700 12.5px var(--f-cond);letter-spacing:.05em;color:var(--muted);position:sticky;top:0;background:var(--panel)}
+table.vt th{font:700 16px var(--f-cond);color:var(--muted);position:sticky;top:0;background:var(--panel)}
 table.vt td.na{color:var(--muted)}
 table.vt tr.zero td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .grid-in{display:grid;gap:8px;align-items:center;margin-top:4px;overflow-x:auto}
-.grid-in .hd{font:600 12.5px var(--f-cond);color:var(--muted);text-align:center}
+.grid-in .hd{font:16px var(--f-cond);color:var(--muted);text-align:center}
 .grid-in .eq{color:var(--muted);text-align:center;font-family:var(--f-mono)}
 .grid-in input{min-width:56px;text-align:center}
 .vecgrid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 10px;align-items:center;max-width:520px}
 .vecgrid .lbl{font-size:17px;padding-right:4px}
-.vecgrid .hd{font:600 12.5px var(--f-cond);color:var(--muted);text-align:center}
+.vecgrid .hd{font:16px var(--f-cond);color:var(--muted);text-align:center}
 .vecgrid input{text-align:center}
 
-footer.fine{margin-top:24px;color:var(--muted);font-size:13px;max-width:80ch}
+footer.fine{margin-top:24px;color:var(--muted);font-size:15px;max-width:80ch}
 @media (max-width:420px){.tools{padding:14px 14px 18px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -103,7 +106,7 @@ footer.fine{margin-top:24px;color:var(--muted);font-size:13px;max-width:80ch}
 <div class="page">
   <header class="top">
     <h1>Rechenkontrolle</h1>
-    <p>Werkzeuge zur Kontrolle von Rechnungen im Mathe-Leistungsfach: Wertetabelle, Gleichungen, Vektoren, Verteilungen und Statistik. Schreibweise wie beim TI-30X Pro.</p>
+    <p>Werkzeuge zur Kontrolle von Rechnungen im Mathe-Leistungsfach: Wertetabelle, Gleichungen, Vektoren, Stochastik und Statistik. Dezimalzahlen in den Eingabefeldern mit Punkt eingeben. Schreibweise wie beim TI-30X Pro.</p>
   </header>
   <div class="fatal" id="fatal" hidden>Die Rechenbibliothek konnte nicht geladen werden. Bitte die Internetverbindung prüfen und die Seite neu laden.</div>
 
@@ -190,25 +193,43 @@ footer.fine{margin-top:24px;color:var(--muted);font-size:13px;max-width:80ch}
 
       <!-- Stochastik -->
       <div class="panel" id="tab-dist" role="tabpanel" hidden>
-        <p class="lede">X ~ B(n; p). Beim Hypothesentest ist p die Trefferwahrscheinlichkeit p₀ unter der Nullhypothese.</p>
-        <div class="fields">
-          <label class="fld"><span>n</span><input id="bn" value="50"></label>
-          <label class="fld"><span>p</span><input id="bp" value="0.3"></label>
-          <label class="fld"><span>k</span><input id="bk" value="15"></label>
+        <div class="seg" data-group="dist">
+          <button type="button" data-val="binom" aria-pressed="true">Binomialverteilung</button>
+          <button type="button" data-val="norm" aria-pressed="false">Normalverteilung</button>
         </div>
-        <div id="bout"></div>
-        <h3 class="sub">Hypothesentest</h3>
-        <div class="fields wide">
-          <label class="fld"><span>Test</span>
-            <select id="btest">
-              <option value="left">linksseitig (H₀: p ≥ p₀)</option>
-              <option value="right">rechtsseitig (H₀: p ≤ p₀)</option>
-              <option value="both">beidseitig (H₀: p = p₀)</option>
-            </select>
-          </label>
-          <label class="fld"><span>Signifikanzniveau α̂</span><input id="balpha" value="0.05"></label>
+        <div id="dist-binom">
+          <p class="lede"><span data-tex="X \sim B(n;\,p)"></span>. Beim Hypothesentest ist <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter der Nullhypothese.</p>
+          <div class="fields">
+            <label class="fld"><span data-tex="n"></span><input id="bn" value="50"></label>
+            <label class="fld"><span data-tex="p"></span><input id="bp" value="0.3"></label>
+            <label class="fld"><span data-tex="k"></span><input id="bk" value="15"></label>
+          </div>
+          <div id="bout"></div>
+          <h3 class="sub">Hypothesentest</h3>
+          <div class="fields wide">
+            <label class="fld"><span>Test</span>
+              <select id="btest">
+                <option value="left">linksseitig (H₀: p ≥ p₀)</option>
+                <option value="right">rechtsseitig (H₀: p ≤ p₀)</option>
+                <option value="both">beidseitig (H₀: p = p₀)</option>
+              </select>
+            </label>
+            <label class="fld"><span>Signifikanzniveau <span data-tex="\widehat{\alpha}"></span></span><input id="balpha" value="0.05"></label>
+          </div>
+          <div id="hout"></div>
         </div>
-        <div id="hout"></div>
+        <div id="dist-norm" hidden>
+          <p class="lede"><span data-tex="X \sim N(\mu;\,\sigma^2)"></span>. Eine leere Grenze bedeutet <span data-tex="-\infty"></span> bzw. <span data-tex="+\infty"></span>.</p>
+          <div class="fields">
+            <label class="fld"><span data-tex="\mu"></span><input id="nmu" value="100"></label>
+            <label class="fld"><span data-tex="\sigma"></span><input id="nsig" value="15"></label>
+            <label class="fld"><span>untere Grenze <span data-tex="a"></span></span><input id="nlo" value="85"></label>
+            <label class="fld"><span>obere Grenze <span data-tex="b"></span></span><input id="nhi" value="115"></label>
+            <label class="fld"><span>Stelle <span data-tex="x"></span> (Dichte)</span><input id="nx" value="100"></label>
+            <label class="fld"><span>Fläche <span data-tex="A"></span> (Quantil)</span><input id="nA" value="0.95"></label>
+          </div>
+          <div id="normout"></div>
+        </div>
       </div>
 
       <!-- Statistik -->
@@ -243,7 +264,7 @@ if (typeof math === 'undefined') { $('#fatal').hidden = false; return; }
 const hasK = typeof katex !== 'undefined';
 function tex(t, disp) {
   if (!hasK) return '<span>' + esc(t) + '</span>';
-  try { return katex.renderToString((disp ? '\\displaystyle ' : '') + t, { output: 'mathml', throwOnError: false }); }
+  try { return katex.renderToString((disp ? '\\displaystyle ' : '') + t, { throwOnError: false }); }
   catch (e) { return '<span>' + esc(t) + '</span>'; }
 }
 
@@ -349,8 +370,8 @@ function decFmt(x) {
     if (ax >= 1e10) { const [m, e] = x.toExponential(state.fix).split('e'); mant = m; exp = parseInt(e, 10); }
     else { mant = x.toFixed(state.fix); if (/^-0(\.0*)?$/.test(mant)) mant = mant.slice(1); }
   }
-  const plain = exp === null ? mant : mant + 'ᴇ' + exp;
-  const t = exp === null ? mant : mant + '\\cdot 10^{' + exp + '}';
+  const plain = (exp === null ? mant : mant + 'ᴇ' + exp).replace('.', ',');
+  const t = mant.replace('.', '{,}') + (exp === null ? '' : '\\cdot 10^{' + exp + '}');
   const back = exp === null ? parseFloat(mant) : parseFloat(mant + 'e' + exp);
   return { tex: t, plain, eq: back === x };
 }
@@ -358,7 +379,7 @@ function decFmt(x) {
 function V(x) {
   if (typeof x !== 'number' || !isFinite(x)) return '<span class="approx">nicht definiert</span>';
   const ex = exactTex(x), d = decFmt(x);
-  return ex ? tex(ex, true) + ' <span class="approx">≈ ' + esc(d.plain) + '</span>' : tex(d.tex);
+  return tex(ex ? ex + ' \\approx ' + d.tex : d.tex, !!ex);
 }
 const D = x => (typeof x === 'number' && isFinite(x)) ? tex(decFmt(x).tex) : '<span class="approx">nicht definiert</span>';
 const TX = x => exactTex(x) || decFmt(x).tex;
@@ -975,7 +996,7 @@ function buildLgs() {
   const g = $('#lgrid');
   g.style.gridTemplateColumns = 'repeat(' + lgsN + ', minmax(56px,1fr)) auto minmax(56px,1fr)';
   let h = '';
-  for (let j = 0; j < lgsN; j++) h += '<div class="hd">x' + subIdx(j + 1) + '</div>';
+  for (let j = 0; j < lgsN; j++) h += '<div class="hd">' + tex(xv(j)) + '</div>';
   h += '<div></div><div class="hd">rechte Seite</div>';
   lgsVals[lgsN].forEach((row, i) => {
     row.forEach((v, j) => {
@@ -1042,15 +1063,21 @@ function calcLgs() {
     }));
     const ps = new Set(); nodes.flat().forEach(nd => paramsIn(nd).forEach(x => ps.add(x)));
     if (ps.size > 1) throw new Error('Bitte nur einen Parameter verwenden (gefunden: ' + [...ps].join(', ') + ')');
-    const sysTex = A => '\\begin{aligned}' + A.map(r => {
-      let s = '';
+    const sysTex = A => '\\begin{array}{r' + 'cr'.repeat(lgsN - 1) + 'cl}' + A.map(r => {
+      const op = [], tm = []; let first = true;
       for (let j = 0; j < lgsN; j++) {
-        const a = r[j]; if (a.isZero()) continue;
-        const neg = a.isNeg(), ab = neg ? a.neg() : a, ct = ab.isOne() ? '' : ab.coefTex();
-        s += s === '' ? (neg ? '-' : '') + ct + xv(j) : (neg ? ' - ' : ' + ') + ct + xv(j);
+        const a = r[j];
+        if (a.isZero()) { op.push(''); tm.push(''); continue; }
+        const neg = a.isNeg(), ab = neg ? a.neg() : a, t = (ab.isOne() ? '' : ab.coefTex()) + xv(j);
+        if (first) { op.push(''); tm.push((neg ? '-' : '') + t); first = false; }
+        else { op.push(neg ? '{}-{}' : '{}+{}'); tm.push(t); }
       }
-      return (s || '0') + ' &= ' + r[lgsN].tex();
-    }).join(' \\\\ ') + '\\end{aligned}';
+      if (first) tm[lgsN - 1] = '0';
+      const cells = [tm[0]];
+      for (let j = 1; j < lgsN; j++) cells.push(op[j], tm[j]);
+      cells.push('{}={}', r[lgsN].tex());
+      return cells.join(' & ');
+    }).join(' \\\\[2pt] ') + '\\end{array}';
     if (ps.size === 0) {
       PNAME = null;
       const nums = nodes.map((row, i) => row.map(nd => {
@@ -1164,7 +1191,7 @@ function calcNum() {
 /* Vektoren */
 const vecVals = { a: ['1', '2', '3'], b: ['4', '-1', '2'], c: ['0', '1', '1'] };
 function buildVec() {
-  let h = '<div></div><div class="hd">x₁</div><div class="hd">x₂</div><div class="hd">x₃</div>';
+  let h = '<div></div>' + [0, 1, 2].map(j => '<div class="hd">' + tex(xv(j)) + '</div>').join('');
   for (const k of ['a', 'b', 'c']) {
     h += '<div class="lbl">' + tex('\\vec{' + k + '}') + '</div>';
     for (let j = 0; j < 3; j++) h += '<input id="v' + k + j + '" data-v="' + k + '" data-j="' + j + '" value="' + esc(vecVals[k][j]) + '" aria-label="Vektor ' + k + ', Komponente ' + (j + 1) + '">';
@@ -1195,7 +1222,7 @@ function calcVec() {
       [T('\\vec a \\times \\vec b'), vtex(axb) + (nx === 0 ? '<span class="note yes">kollinear (parallel)</span>' : '')],
       [T('|\\vec a|'), V(na)],
       [T('|\\vec b|'), V(nb)],
-      [T('\\angle(\\vec a, \\vec b)'), ang === null ? '<span class="approx">nicht definiert (Nullvektor)</span>' : V(clean(ang)) + (unit ? ' ' + unit : '') + '<span class="note">im Winkelmaß ' + state.angle + '</span>'],
+      [T('\\angle(\\vec a, \\vec b)'), ang === null ? '<span class="approx">nicht definiert (Nullvektor)</span>' : (() => { const w = clean(ang), ex = exactTex(w), dg = unit ? '^{\\circ}' : ''; return tex((ex ? ex + dg + ' \\approx ' : '') + decFmt(w).tex + dg, !!ex); })() + '<span class="note">im Winkelmaß ' + state.angle + '</span>'],
       ['Fläche Parallelogramm', V(nx)],
       ['Fläche Dreieck', V(nx / 2)]
     ];
@@ -1210,9 +1237,11 @@ function calcVec() {
 }
 
 /* Binomialverteilung und Hypothesentest */
-const deP = x => (Math.round(x * 1e4) / 1e4).toFixed(4).replace('.', ',');
-const deV = x => decFmt(x).plain.replace('.', ',');
-const setTex = (a, b) => a === b ? '\\{' + a + '\\}' : b === a + 1 ? '\\{' + a + ',\\,' + b + '\\}' : '\\{' + a + ',\\,\\dots,\\,' + b + '\\}';
+const dP = x => (Math.round(x * 1e4) / 1e4).toFixed(4).replace('.', '{,}');
+const dT = x => decFmt(x).tex;
+const m = t => tex(String(t));
+const AH = '\\widehat{\\alpha}';
+const setTex = (a, b) => a === b ? '\\{' + a + '\\}' : b === a + 1 ? '\\{' + a + ';\\,' + b + '\\}' : '\\{' + a + ';\\,\\dots;\\,' + b + '\\}';
 function calcBinom() {
   const out = $('#bout'), hout = $('#hout');
   let nn, p, pmf, cum, suf;
@@ -1228,32 +1257,33 @@ function calcBinom() {
     const items = [];
     if (k !== null) {
       if (!Number.isInteger(k)) throw new Error('k muss eine ganze Zahl sein');
-      items.push([T('P(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
-      items.push([T('P(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
+      items.push([m('P(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
+      items.push([m('P(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
     }
-    items.push([T('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(Math.sqrt(nn * p * (1 - p)))]);
+    items.push([m('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(Math.sqrt(nn * p * (1 - p)))]);
     out.innerHTML = resList(items);
   } catch (e) { out.innerHTML = errBox(e); hout.innerHTML = ''; return; }
 
   try {
-    const al = evalNum($('#balpha').value, 'α̂');
-    if (!(al > 0 && al < 1)) throw new Error('α̂ muss zwischen 0 und 1 liegen');
+    const al = evalNum($('#balpha').value, 'Signifikanzniveau');
+    if (!(al > 0 && al < 1)) throw new Error('Das Signifikanzniveau muss zwischen 0 und 1 liegen');
     const type = $('#btest').value;
-    const pT = deV(p), aT = deV(al);
-    const H = { left: ['p \\ge ' + TX(p), 'p < ' + TX(p), 'p ≥ ' + pT, 'p < ' + pT], right: ['p \\le ' + TX(p), 'p > ' + TX(p), 'p ≤ ' + pT, 'p > ' + pT], both: ['p = ' + TX(p), 'p \\ne ' + TX(p), 'p = ' + pT, 'p ≠ ' + pT] }[type];
+    const pT = dT(p), aT = dT(al);
+    const H = { left: ['p \\ge ' + pT, 'p < ' + pT], right: ['p \\le ' + pT, 'p > ' + pT], both: ['p = ' + pT, 'p \\ne ' + pT] }[type];
+    const lim = type === 'both' ? '\\tfrac{' + AH + '}{2}' : AH;
     const aL = type === 'both' ? al / 2 : al;
     let kL = -1, kR = nn + 1;
     if (type !== 'right') for (let i = 0; i <= nn; i++) { if (cum[i] <= aL) kL = i; else break; }
     if (type !== 'left') for (let i = nn; i >= 0; i--) { if (suf[i] <= aL) kR = i; else break; }
     const hasL = kL >= 0, hasR = kR <= nn;
     let html = resList([
-      ['Nullhypothese', tex('H_0\\colon ' + H[0])],
-      ['Gegenhypothese', tex('H_1\\colon ' + H[1])],
-      ['Testgröße', 'X: Anzahl der Treffer, ' + tex('X \\sim B(' + nn + ';\\,' + TX(p) + ')')],
-      ['Signifikanzniveau', tex('\\hat{\\alpha} = ' + TX(al))]
-    ], true);
+      ['Nullhypothese', m('H_0\\colon ' + H[0])],
+      ['Gegenhypothese', m('H_1\\colon ' + H[1])],
+      ['Testgröße', m('X \\sim B(' + nn + ';\\,' + pT + ')') + '<span class="note">' + m('X') + ': Anzahl der Treffer</span>'],
+      ['Signifikanzniveau', m(AH + ' = ' + aT)]
+    ]);
     if (!hasL && !hasR) {
-      html += '<p class="lede tight">Es gibt keinen Ablehnungsbereich: Schon der äußerste Wert hat eine Wahrscheinlichkeit größer als ' + (type === 'both' ? 'α̂/2' : 'α̂') + '. Ein größerer Stichprobenumfang n ist nötig.</p>';
+      html += '<p class="lede tight">Es gibt keinen Ablehnungsbereich: Schon der äußerste Wert hat eine Wahrscheinlichkeit größer als ' + m(lim) + '. Ein größerer Stichprobenumfang ' + m('n') + ' ist nötig.</p>';
       hout.innerHTML = html; return;
     }
     const parts = [];
@@ -1261,32 +1291,58 @@ function calcBinom() {
     if (hasR) parts.push(setTex(kR, nn));
     const accLo = hasL ? kL + 1 : 0, accHi = hasR ? kR - 1 : nn;
     const err = (hasL ? cum[kL] : 0) + (hasR ? suf[kR] : 0);
-    const checks = [];
-    if (hasL) checks.push([T('P(X \\le ' + kL + ')'), D(cum[kL]) + '<span class="note">≤ ' + (type === 'both' ? 'α̂/2' : 'α̂') + (kL + 1 <= nn ? ', aber P(X ≤ ' + (kL + 1) + ') ≈ ' + deP(cum[kL + 1]) : '') + '</span>']);
-    if (hasR) checks.push([T('P(X \\ge ' + kR + ')'), D(suf[kR]) + '<span class="note">≤ ' + (type === 'both' ? 'α̂/2' : 'α̂') + (kR - 1 >= 0 ? ', aber P(X ≥ ' + (kR - 1) + ') ≈ ' + deP(suf[kR - 1]) : '') + '</span>']);
-    html += resList([
-      ['Ablehnungsbereich', tex('\\overline{A} = ' + parts.join(' \\cup '), true)],
-      ['Annahmebereich', accLo <= accHi ? tex('A = ' + setTex(accLo, accHi), true) : '<span class="approx">leer</span>'],
-      ...checks
-    ], true);
+    const rows = [
+      ['Ablehnungsbereich', m('\\overline{A} = ' + parts.join(' \\cup '))],
+      ['Annahmebereich', accLo <= accHi ? m('A = ' + setTex(accLo, accHi)) : 'leer']
+    ];
+    if (hasL) rows.push(['Linke Grenze', m('P(X \\le ' + kL + ') \\approx ' + dP(cum[kL]) + ' \\le ' + lim) + (kL + 1 <= nn ? '<span class="note">' + m('P(X \\le ' + (kL + 1) + ') \\approx ' + dP(cum[kL + 1]) + ' > ' + lim) + '</span>' : '')]);
+    if (hasR) rows.push(['Rechte Grenze', m('P(X \\ge ' + kR + ') \\approx ' + dP(suf[kR]) + ' \\le ' + lim) + (kR - 1 >= 0 ? '<span class="note">' + m('P(X \\ge ' + (kR - 1) + ') \\approx ' + dP(suf[kR - 1]) + ' > ' + lim) + '</span>' : '')]);
+    html += resList(rows);
 
+    const h0 = m('H_0\\colon ' + H[0]), h1 = m('H_1\\colon ' + H[1]);
     let regel, irrtum;
-    const hn = 'H₀: ' + H[2];
+    const nV = 'Erhält man bei ' + m('n = ' + nn) + ' Versuchen ';
+    const sig = ' und überschreitet damit das Signifikanzniveau ' + m(AH + ' = ' + aT) + ' nicht.';
     if (type === 'left') {
-      regel = 'Erhält man bei ' + nn + ' Versuchen höchstens ' + kL + ' Treffer, wird die Nullhypothese ' + hn + ' verworfen und die Gegenhypothese H₁: ' + H[3] + ' angenommen. Bei mindestens ' + (kL + 1) + ' Treffern wird ' + hn + ' nicht verworfen.';
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens α = P(X ≤ ' + kL + ') ≈ ' + deP(err) + ' und überschreitet damit das Signifikanzniveau α̂ = ' + aT + ' nicht.';
+      regel = nV + 'höchstens ' + m(kL) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei mindestens ' + m(kL + 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
+      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens ' + m('\\alpha = P(X \\le ' + kL + ') \\approx ' + dP(err)) + sig;
     } else if (type === 'right') {
-      regel = 'Erhält man bei ' + nn + ' Versuchen mindestens ' + kR + ' Treffer, wird die Nullhypothese ' + hn + ' verworfen und die Gegenhypothese H₁: ' + H[3] + ' angenommen. Bei höchstens ' + (kR - 1) + ' Treffern wird ' + hn + ' nicht verworfen.';
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens α = P(X ≥ ' + kR + ') ≈ ' + deP(err) + ' und überschreitet damit das Signifikanzniveau α̂ = ' + aT + ' nicht.';
+      regel = nV + 'mindestens ' + m(kR) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei höchstens ' + m(kR - 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
+      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt höchstens ' + m('\\alpha = P(X \\ge ' + kR + ') \\approx ' + dP(err)) + sig;
     } else {
-      const cond = [hasL ? 'höchstens ' + kL : null, hasR ? 'mindestens ' + kR : null].filter(Boolean).join(' oder ');
-      regel = 'Erhält man bei ' + nn + ' Versuchen ' + cond + ' Treffer, wird die Nullhypothese ' + hn + ' verworfen und die Gegenhypothese H₁: ' + H[3] + ' angenommen. Liegt die Trefferzahl zwischen ' + accLo + ' und ' + accHi + ' (jeweils einschließlich), wird ' + hn + ' nicht verworfen.';
-      const terms = [hasL ? 'P(X ≤ ' + kL + ')' : null, hasR ? 'P(X ≥ ' + kR + ')' : null].filter(Boolean).join(' + ');
-      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt α = ' + terms + ' ≈ ' + deP(err) + ' und überschreitet damit das Signifikanzniveau α̂ = ' + aT + ' nicht.';
+      const cond = [hasL ? 'höchstens ' + m(kL) : null, hasR ? 'mindestens ' + m(kR) : null].filter(Boolean).join(' oder ');
+      regel = nV + cond + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Liegt die Trefferzahl zwischen ' + m(accLo) + ' und ' + m(accHi) + ' (jeweils einschließlich), wird ' + m('H_0') + ' nicht verworfen.';
+      const terms = [hasL ? 'P(X \\le ' + kL + ')' : null, hasR ? 'P(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
+      irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt ' + m('\\alpha = ' + terms + ' \\approx ' + dP(err)) + sig;
     }
-    html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + esc(regel) + '</p><p><b>Irrtumswahrscheinlichkeit:</b> ' + esc(irrtum) + '</p></div>';
+    html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + regel + '</p><p><b>Irrtumswahrscheinlichkeit:</b> ' + irrtum + '</p></div>';
     hout.innerHTML = html;
   } catch (e) { hout.innerHTML = errBox(e); }
+}
+
+/* Normalverteilung */
+function calcNorm() {
+  const out = $('#normout');
+  try {
+    const mu = evalNum($('#nmu').value, 'μ'), sg = evalNum($('#nsig').value, 'σ');
+    checkSig(sg);
+    let lo = evalNum($('#nlo').value, 'untere Grenze', 'inf'), hi = evalNum($('#nhi').value, 'obere Grenze', 'inf');
+    if (lo === null) lo = -Infinity;
+    if (hi === null) hi = Infinity;
+    const x = evalNum($('#nx').value, 'x', true), A = evalNum($('#nA').value, 'Fläche', true);
+    const bt = v => v === -Infinity ? '-\\infty' : v === Infinity ? '\\infty' : dT(v);
+    const lab = lo === -Infinity && hi === Infinity ? 'P(-\\infty < X < \\infty)' : lo === -Infinity ? 'P(X \\le ' + bt(hi) + ')' : hi === Infinity ? 'P(X \\ge ' + bt(lo) + ')' : 'P(' + bt(lo) + ' \\le X \\le ' + bt(hi) + ')';
+    const items = [
+      ['Verteilung', m('X \\sim N(' + dT(mu) + ';\\,' + dT(sg) + '^2)')],
+      [m(lab), D(hi < lo ? 0 : imp.normalcdf(lo, hi, mu, sg))]
+    ];
+    if (x !== null) items.push([m('\\varphi_{\\mu;\\sigma}(' + dT(x) + ')'), D(imp.normalpdf(x, mu, sg))]);
+    if (A !== null) items.push([m('x \\text{ mit } P(X \\le x) = ' + dT(A)), D(imp.invNorm(A, mu, sg))]);
+    items.push([m('P(\\mu - \\sigma \\le X \\le \\mu + \\sigma)'), D(Phi(1) - Phi(-1))]);
+    items.push([m('P(\\mu - 2\\sigma \\le X \\le \\mu + 2\\sigma)'), D(Phi(2) - Phi(-2))]);
+    items.push([m('P(\\mu - 3\\sigma \\le X \\le \\mu + 3\\sigma)'), D(Phi(3) - Phi(-3))]);
+    out.innerHTML = resList(items);
+  } catch (e) { out.innerHTML = errBox(e); }
 }
 
 /* Statistik */
@@ -1389,16 +1445,19 @@ const debouncedLgs = debounce(calcLgs, 220);
 $('#eq-num').addEventListener('input', debounce(calcNum, 300));
 $('#vgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.v) vecVals[t.dataset.v][+t.dataset.j] = t.value; debouncedVec(); });
 const debouncedVec = debounce(calcVec, 220);
-$('#tab-dist').addEventListener('input', debounce(calcBinom, 250));
+segInit('dist', v => { $('#dist-binom').hidden = v !== 'binom'; $('#dist-norm').hidden = v !== 'norm'; });
+$('#dist-binom').addEventListener('input', debounce(calcBinom, 250));
+$('#dist-norm').addEventListener('input', debounce(calcNorm, 250));
 $('#btest').addEventListener('change', calcBinom);
 $('#tab-stat').addEventListener('input', debounce(calcStat, 250));
 $('#smode').addEventListener('change', calcStat);
 
-function recalcTools() { calcTable(); calcPoly(); calcLgs(); calcNum(); calcVec(); calcBinom(); calcStat(); }
+function recalcTools() { calcTable(); calcPoly(); calcLgs(); calcNum(); calcVec(); calcBinom(); calcNorm(); calcStat(); }
 
 /* ---------------- Start ---------------- */
 segInit('angle', v => { state.angle = v; store.set('angle', v); calcVec(); calcTable(); calcNum(); });
 $$('.seg[data-group="angle"] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.val === state.angle)));
+$$('[data-tex]').forEach(el => { el.innerHTML = tex(el.dataset.tex); });
 buildPolyFields(); buildLgs(); buildVec();
 selectTab(store.get('tab', 'tab-table'));
 recalcTools();
