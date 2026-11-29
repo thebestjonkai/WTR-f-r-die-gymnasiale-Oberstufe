@@ -115,6 +115,10 @@ i.ln3{border-top:2.5px dashed var(--c4)!important}
 .tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px;box-shadow:0 6px 18px rgba(0,0,0,.14);transform:translate(-50%,-100%);white-space:nowrap;font-size:14px;z-index:2}
 .kd-line{margin-top:6px}
 .sp10{display:inline-block;width:10pt}
+details.gauss{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:4px 16px 10px}
+details.gauss>summary{cursor:pointer;font-weight:700;padding:6px 0}
+.gs-step{overflow-x:auto;overflow-y:hidden;padding-block:6px}
+.gs-back{display:grid;gap:6px;margin-top:6px;overflow-x:auto}
 .pen-r{color:var(--pen-r)}
 .pen-g{color:var(--pen-g)}
 .ht-head{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 3.5em;align-items:baseline;margin-top:4px}
@@ -1115,6 +1119,138 @@ function renderSolution(s) {
   if (s.type === 'unique') return '<p class="lede tight">Genau eine Lösung</p>' + resList(s.sol.map(([c, x]) => [T(xv(c)), valHtml(x)]), true);
   return '<p class="lede tight">Unendlich viele Lösungen: Rang ' + s.rank + ', ' + s.freeNames.length + ' freie' + (s.freeNames.length > 1 ? '' : 'r') + ' Parameter (' + s.freeNames.join(', ') + ' ∈ ℝ)</p>' + resList(s.items, true);
 }
+/* Gauß-Verfahren: Rechenweg bis zur Stufenform und Rückwärtseinsetzen */
+const ROM = ['I', 'II', 'III', 'IV', 'V'];
+const rom = i => '\\mathrm{' + ROM[i] + '}';
+const oneLike = x => x instanceof Q ? Q1 : x instanceof Fl ? new Fl(1) : RF.q(Q1);
+const isConst = x => !(x instanceof RF) || (x.n.deg() <= 0 && x.d.deg() === 0);
+function augTex(A, n) {
+  return '\\left(\\begin{array}{' + 'r'.repeat(n) + '|r}' + A.map(r => r.map(x => x.tex()).join(' & ')).join(' \\\\ ') + '\\end{array}\\right)';
+}
+function rowEqTex(r, n) {
+  let s = '';
+  for (let j = 0; j < n; j++) {
+    const a = r[j]; if (a.isZero()) continue;
+    const neg = a.isNeg(), ab = neg ? a.neg() : a, ct = ab.isOne() ? '' : ab.coefTex();
+    s += s === '' ? (neg ? '-' : '') + ct + xv(j) : (neg ? ' - ' : ' + ') + ct + xv(j);
+  }
+  return (s || '0') + ' = ' + r[n].tex();
+}
+function stageTex(M, ops, n) {
+  const mat = augTex(M, n);
+  if (!ops || ops.every(o => !o)) return mat;
+  return mat + '\\quad\\begin{array}{l}' + M.map((row, i) => '\\vphantom{' + row.map(x => x.tex()).join('') + '}' + (ops[i] || '')).join(' \\\\ ') + '\\end{array}';
+}
+// möglichst kleine Faktoren wie im Heft: 2·III − 3·I statt 4·III − 6·I
+function multipliers(pv, a) {
+  if (pv instanceof Q && a instanceof Q) {
+    if (pv.d === 1n && a.d === 1n) {
+      const g = bgcd(pv.n, a.n) || 1n; let p2 = pv.n / g, a2 = a.n / g;
+      if (p2 < 0n) { p2 = -p2; a2 = -a2; }
+      return [new Q(p2), new Q(a2)];
+    }
+    return [Q1, a.div(pv)];
+  }
+  if (pv instanceof Fl) return [new Fl(1), a.div(pv)];
+  if (pv instanceof RF && a instanceof RF && isConst(pv) && isConst(a)) {
+    const [m1, m2] = multipliers(pv.n.isZero() ? Q0 : pv.n.c[0], a.n.isZero() ? Q0 : a.n.c[0]);
+    return [RF.q(m1), RF.q(m2)];
+  }
+  if (pv instanceof RF && a instanceof RF && pv.d.deg() === 0 && a.d.deg() === 0) {
+    let pn = pv.n, an = a.n;
+    const g = Poly.gcd(pn, an);
+    if (g.deg() > 0) { pn = pn.divmod(g).q; an = an.divmod(g).q; }
+    let P = new RF(pn), Aa = new RF(an);
+    if (isConst(P) && P.isNeg()) { P = P.neg(); Aa = Aa.neg(); }
+    return [P, Aa];
+  }
+  return [pv, a];
+}
+function opLabel(pv, i, a, r) {
+  const neg = a.isNeg(), ab = neg ? a.neg() : a;
+  return (pv.isOne() ? '' : pv.coefTex() + '\\cdot ') + rom(i) + (neg ? ' + ' : ' - ') + (ab.isOne() ? '' : ab.coefTex() + '\\cdot ') + rom(r);
+}
+// Zeile durch gemeinsamen ganzzahligen Faktor teilen (nur exakte Zahlen)
+function scaleOps(A) {
+  const ops = A.map(() => ''); let any = false;
+  A.forEach((row, i) => {
+    if (!row.every(x => x instanceof Q && x.d === 1n)) return;
+    let g = 0n; for (const x of row) g = bgcd(g, x.n);
+    if (g > 1n) { ops[i] = rom(i) + ' : ' + g; A[i] = row.map(x => x.div(new Q(g))); any = true; }
+  });
+  return any ? ops : null;
+}
+function gaussSteps(A0, n) {
+  let A = A0.map(r => r.slice());
+  const rows = A.length, stages = [], piv = [];
+  const pushScale = () => { const before = A.map(r => r.slice()), ops = scaleOps(A); if (ops) stages.push({ M: before, ops }); };
+  pushScale();
+  let r = 0;
+  for (let c = 0; c < n && r < rows; c++) {
+    let p = -1;
+    const cand = [];
+    for (let i = r; i < rows; i++) if (!A[i][c].isZero()) cand.push(i);
+    if (!cand.length) continue;
+    p = cand.find(i => A[i][c].isOne() || A[i][c].neg().isOne());
+    if (p === undefined) p = cand.find(i => isConst(A[i][c]));
+    if (p === undefined) p = cand[0];
+    if (p !== r) {
+      const ops = A.map(() => ''); ops[r] = rom(r) + ' \\leftrightarrow ' + rom(p);
+      stages.push({ M: A.map(x => x.slice()), ops });
+      [A[r], A[p]] = [A[p], A[r]];
+    }
+    const ops = A.map(() => ''), B = A.map(x => x.slice());
+    let any = false;
+    for (let i = r + 1; i < rows; i++) {
+      if (A[i][c].isZero()) continue;
+      const [pm, am] = multipliers(A[r][c], A[i][c]);
+      B[i] = A[i].map((x, j) => pm.mul(x).sub(am.mul(A[r][j])));
+      ops[i] = opLabel(pm, i, am, r);
+      any = true;
+    }
+    if (any) { stages.push({ M: A.map(x => x.slice()), ops }); A = B; pushScale(); }
+    piv.push(c); r++;
+  }
+  stages.push({ M: A.map(x => x.slice()), ops: null });
+  let html = '<div class="gs-steps">' + stages.map((st, k) => '<div class="gs-step">' + tex((k ? '\\Leftrightarrow\\quad ' : '') + stageTex(st.M, st.ops, n), true) + '</div>').join('') + '</div>';
+  html += '<p class="lede tight">Stufenform erreicht' + (r < rows ? ' (Rang ' + r + ')' : '') + '.</p>';
+
+  // Rückwärtseinsetzen
+  for (let i = r; i < rows; i++) if (!A[i][n].isZero()) {
+    const v = A[i][n];
+    const msg = isConst(v) ? 'Widerspruch, also keine Lösung.' : 'Widerspruch, solange ' + tex(v.tex() + ' \\ne 0') + ' ist. Die Parameterwerte mit ' + tex(v.tex() + ' = 0') + ' werden unten einzeln untersucht.';
+    return html + '<div class="gs-back">' + tex(rom(i) + ':\\; ' + rowEqTex(A[i], n), true) + ' <span class="pen-r">' + msg + '</span></div>';
+  }
+  const any0 = A.flat().find(x => !x.isZero()) || A[0][0];
+  const Z = any0.sub(any0), O = oneLike(any0);
+  const free = []; for (let j = 0; j < n; j++) if (!piv.includes(j)) free.push(j);
+  const letters = ['t', 's', 'r', 'u', 'v'].filter(x => x !== PNAME);
+  const val = {};
+  const lines = [];
+  for (let i = r; i < rows; i++) lines.push(tex(rom(i) + ':\\; 0 = 0', true) + ' <span class="approx">wahre Aussage</span>');
+  free.forEach((j, k) => { const v = Array(free.length + 1).fill(Z); v[k + 1] = O; val[j] = v; lines.push(tex(xv(j) + ' = ' + letters[k] + '\\quad(' + letters[k] + ' \\in \\mathbb{R})', true)); });
+  const vecTex = v => {
+    let t = v[0].isZero() ? '' : v[0].tex();
+    free.forEach((_, k) => {
+      const co = v[k + 1]; if (co.isZero()) return;
+      const neg = co.isNeg(), ab = neg ? co.neg() : co;
+      t += (t === '' ? (neg ? '-' : '') : (neg ? ' - ' : ' + ')) + (ab.isOne() ? '' : ab.coefTex()) + letters[k];
+    });
+    return t || '0';
+  };
+  for (let k = r - 1; k >= 0; k--) {
+    const c = piv[k], row = A[k];
+    let acc = Array(free.length + 1).fill(Z); acc[0] = row[n];
+    for (let j = c + 1; j < n; j++) if (!row[j].isZero()) acc = acc.map((x, q) => x.sub(row[j].mul(val[j][q])));
+    val[c] = acc.map(x => x.div(row[c]));
+    lines.push(tex(rom(k) + ':\\; ' + rowEqTex(row, n) + '\\quad\\Rightarrow\\quad ' + xv(c) + ' = ' + vecTex(val[c]), true));
+  }
+  const parPiv = piv.some((c, k) => !isConst(A[k][c]));
+  return html + '<p class="lede tight">Rückwärtseinsetzen:</p><div class="gs-back">' + lines.map(l => '<div>' + l + '</div>').join('') + '</div>' + (parPiv ? '<p class="lede tight">Das gilt für alle Parameterwerte, für die kein Pivotelement 0 wird. Die Sonderfälle werden unten einzeln untersucht.</p>' : '');
+}
+function gaussBox(A, n, title, open) {
+  return '<details class="gauss"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + gaussSteps(A, n) + '</details>';
+}
 function calcLgs() {
   const out = $('#lout'), prev = $('#lprev');
   try {
@@ -1150,7 +1286,7 @@ function calcLgs() {
       const qs = nums.map(r => r.map(x => { const q = rat(x, 1e6, 1e-13); return q ? new Q(q.p, q.q) : null; }));
       const A = qs.every(r => r.every(Boolean)) ? qs : nums.map(r => r.map(x => new Fl(x)));
       prev.innerHTML = tex(sysTex(A), true);
-      out.innerHTML = renderSolution(solveSystem(A, lgsN));
+      out.innerHTML = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren)', true) + '<h3 class="case">Ergebnis</h3>' + renderSolution(solveSystem(A, lgsN));
       return;
     }
     PNAME = [...ps][0];
@@ -1168,7 +1304,7 @@ function calcLgs() {
     }
     crit.sort((a, b) => (a.q ? a.q.val() : a.x) - (b.q ? b.q.val() : b.x));
     const ctex = r => r.q ? r.q.tex() : r.tex;
-    let html = '';
+    let html = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren, allgemein)', true);
     if (gen.rank === lgsN && lgsN === A.length) {
       let det = gen.pivVals.reduce((a, b) => a.mul(b));
       if (gen.swaps % 2) det = det.neg();
@@ -1180,8 +1316,8 @@ function calcLgs() {
       html += '<h3 class="case">Für ' + tex(PNAME + ' = ' + ctex(r)) + (r.q ? '' : ' <span class="approx">≈ ' + esc(decFmt(r.x).plain) + '</span>') + '</h3>';
       const Av = A.map(row => row.map(x => x.at(r)));
       if (Av.some(row => row.some(x => x === null))) { html += '<p class="lede tight">Für diesen Wert ist das System nicht definiert (Division durch 0).</p>'; continue; }
-      const saved = PNAME; PNAME = null;
-      html += renderSolution(solveSystem(Av, lgsN));
+      const saved = PNAME, label = tex(saved + ' = ' + ctex(r)); PNAME = null;
+      html += renderSolution(solveSystem(Av, lgsN)) + gaussBox(Av, lgsN, 'Rechenweg für ' + label, false);
       PNAME = saved;
     }
     out.innerHTML = html;
