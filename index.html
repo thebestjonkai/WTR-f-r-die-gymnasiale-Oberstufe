@@ -1,2101 +1,269 @@
 <!doctype html>
 <html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rechenkontrolle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<style>
-/* Layout: eine Spalte, Werkzeugpult mit Reitern */
-:root{
-  --bg:#e8ecf0; --panel:#ffffff; --soft:#f2f5f8; --ink:#16202b; --muted:#566273; --line:#d2d9e1;
-  --accent:#1c64a6; --accent-ink:#ffffff; --bad:#b3261e;
-  --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600;
-  --pen-r:#d21414; --pen-g:#289628;
-  --f-body:"KaTeX_Main", "Latin Modern Roman", "CMU Serif", "Cambria", "Times New Roman", serif;
-  --f-cond:var(--f-body);
-  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#10141a; --panel:#19202a; --soft:#141a22; --ink:#e3e8ee; --muted:#97a3b2; --line:#2b3440;
-    --accent:#6db0ea; --accent-ink:#0a1521; --bad:#ff8a80;
-    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05;
-    --pen-r:#ff7b72; --pen-g:#5fcf5f;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#10141a; --panel:#19202a; --soft:#141a22; --ink:#e3e8ee; --muted:#97a3b2; --line:#2b3440;
-  --accent:#6db0ea; --accent-ink:#0a1521; --bad:#ff8a80;
-    --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05;
-    --pen-r:#ff7b72; --pen-g:#5fcf5f;
-}
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body)}
-.page{max-width:1240px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
-header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin-bottom:22px}
-header.top h1{font:700 32px/1.1 var(--f-cond);margin:0;text-wrap:balance}
-header.top p{margin:0;color:var(--muted);max-width:65ch}
-.fatal{background:var(--panel);border:1px solid var(--bad);color:var(--bad);padding:14px 16px;border-radius:10px;margin-bottom:20px}
-
-.layout{display:block;max-width:980px}
-
-/* ---------- Werkzeuge ---------- */
-.tools{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px 22px;min-width:0}
-.tabs{display:flex;flex-wrap:wrap;gap:2px 6px;border-bottom:1px solid var(--line);margin-bottom:16px}
-.tab{all:unset;cursor:pointer;padding:8px 10px;font:16.5px var(--f-cond);color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
-.tab[aria-selected="true"]{font-weight:700;color:var(--ink);border-bottom-color:var(--accent)}
-.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.lede{color:var(--muted);margin:0 0 14px;max-width:68ch}
-.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
-.seg button{all:unset;cursor:pointer;padding:5px 14px;font:16px var(--f-cond);color:var(--muted)}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px 12px}
-.fields.wide{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
-.fld>span{font:16px var(--f-cond);color:var(--muted)}
-.fld>span em{font-style:normal;font-weight:500;opacity:.8}
-.fld input,.fld select,.fld textarea,.grid-in input,.vecgrid input{font:15px var(--f-mono);padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--ink);width:100%;min-width:0}
-.fld textarea{resize:vertical;min-height:70px;line-height:1.4}
-input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
-.span-all{grid-column:1/-1}
-.eqprev{margin:16px 0 0;padding:12px 16px;background:var(--soft);border-radius:8px;overflow-x:auto;font-size:16px}
-.res{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);column-gap:28px;row-gap:12px;margin:16px 0 0;align-items:baseline}
-.res>div{display:contents}
-.res dt{color:var(--muted)}
-.res dd{margin:0;overflow-x:auto;overflow-y:hidden;padding-block:2px}
-@media (max-width:560px){.res{grid-template-columns:minmax(0,1fr);row-gap:2px}.res dd{margin-bottom:12px}}
-.approx{color:var(--muted);font-size:.92em;white-space:nowrap}
-.note{color:var(--muted);font-size:.92em;display:block;margin-top:2px}
-.yes{color:var(--accent);font-weight:600}
-h3.case{font:700 17px var(--f-body);color:var(--ink);margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line)}
-.lede.tight{margin:6px 0 0}
-.formul{margin-top:16px;padding:12px 16px;background:var(--soft);border-radius:8px;max-width:78ch}
-.formul p{margin:0}
-.formul p+p{margin-top:10px}
-.chart{position:relative;margin-top:20px;min-height:40px}
-.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
-.chart .grid{stroke:var(--line);stroke-width:1}
-.chart .axis{stroke:var(--muted);stroke-width:1}
-.chart .tick{fill:var(--muted);font:13px var(--f-body)}
-.chart .tick.sub{font-size:12px;font-style:italic}
-.chart .bar-0{fill:var(--c1)}
-.chart .bar-a{fill:var(--c2)}
-.chart .bar-k{fill:var(--c3)}
-.chart .hit{fill:transparent;cursor:crosshair}
-.chart .hov{fill:var(--ink);fill-opacity:.07;pointer-events:none}
-.chart .curve{fill:none;stroke:var(--c1);stroke-width:2;stroke-linejoin:round}
-.chart .area{fill:var(--c2);fill-opacity:.4}
-.chart .mark{stroke:var(--c3);stroke-width:2;stroke-dasharray:5 4}
-.chart .dot{fill:var(--c3);stroke:var(--panel);stroke-width:2}
-.chart .xh{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
-.chart .xdot{fill:var(--c1);stroke:var(--panel);stroke-width:2;pointer-events:none}
-.chart .fn{fill:none;stroke-width:2.2;stroke-linejoin:round}
-.chart .fn0{stroke:var(--c1)}
-.chart .fn1{stroke:var(--c2);stroke-dasharray:9 5}
-.chart .fn2{stroke:var(--c3);stroke-dasharray:2 5;stroke-linecap:round}
-.chart .fn3{stroke:var(--c4);stroke-dasharray:12 4 2 4}
-.chart .axis0{stroke:var(--ink);stroke-opacity:.6;stroke-width:1.2}
-.chart .pdot{stroke:var(--panel);stroke-width:2;pointer-events:none}
-.chart .fd0{fill:var(--c1)} .chart .fd1{fill:var(--c2)} .chart .fd2{fill:var(--c3)} .chart .fd3{fill:var(--c4)}
-i.ln,.legend i.ln{display:inline-block;width:24px;height:0;border-radius:0;border-top:2.5px solid var(--c1);margin-right:8px;vertical-align:5px}
-i.ln1{border-top:2.5px dashed var(--c2)!important}
-i.ln2{border-top:3px dotted var(--c3)!important}
-i.ln3{border-top:2.5px dashed var(--c4)!important}
-.fnleg{gap:6px 26px;color:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--muted);font-size:15px;margin-bottom:6px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px;box-shadow:0 6px 18px rgba(0,0,0,.14);transform:translate(-50%,-100%);white-space:nowrap;font-size:14px;z-index:2}
-.kd-line{margin-top:6px}
-.sp10{display:inline-block;width:10pt}
-details.gauss{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:4px 16px 10px}
-details.gauss>summary{cursor:pointer;font-weight:700;padding:6px 0}
-.gt-wrap{overflow-x:auto;margin-top:8px}
-table.gt{border-collapse:collapse;font-variant-numeric:tabular-nums}
-table.gt th,table.gt td{padding:5px 16px;text-align:center;white-space:nowrap}
-table.gt thead th{border-bottom:1.5px solid var(--ink);font-weight:400}
-table.gt tr.gt-new td{border-top:1px solid var(--ink)}
-table.gt td.rhs,table.gt th.rhs{border-left:1.5px solid var(--ink)}
-table.gt td.op,table.gt th.op{border:none!important;text-align:left;color:var(--muted);padding-left:26px}
-.gs-back{display:grid;gap:6px;margin-top:6px;overflow-x:auto}
-.segrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
-.segrow .seg{margin-bottom:0}
-.seglab{color:var(--muted)}
-.segrow .seglab+.seg{margin-right:14px}
-.pen-r{color:var(--pen-r)}
-.pen-g{color:var(--pen-g)}
-.ht-head{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 3.5em;align-items:baseline;margin-top:4px}
-.ht-line{margin:14px 0 0}
-.ht-cols{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1.25fr);column-gap:28px;margin-top:18px;align-items:start}
-.ht-cols.single{grid-template-columns:minmax(0,1fr)}
-.ht-cols.single .ht-col{justify-self:start;width:max-content;max-width:100%}
-.ht-cols .vr{background:var(--ink);opacity:.55;align-self:stretch}
-.ht-col{overflow-x:auto;overflow-y:hidden;padding-block:4px}
-.ht-g{margin-top:12px;text-align:center}
-.ht-A,.ht-alpha{margin-top:20px;text-align:center;overflow-x:auto;overflow-y:hidden;padding-block:4px}
-@media (max-width:640px){.ht-head{grid-template-columns:minmax(0,1fr)}.ht-cols{grid-template-columns:minmax(0,1fr)}.ht-cols .vr{height:1px;margin:14px 0}}
-.err{color:var(--bad);margin:14px 0 0;font-weight:500}
-.err::before{content:"Fehler: ";font-weight:700}
-h3.sub{font:700 19px var(--f-cond);color:var(--ink);margin:30px 0 10px}
-.katex{font-size:1.08em}
-.eqprev .katex,.res .katex-display{margin:0}
-.tablewrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:14px}
-table.vt{border-collapse:collapse;width:100%;font:16px var(--f-body);font-variant-numeric:tabular-nums}
-table.vt th,table.vt td{padding:5px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-table.vt th{font:700 16px var(--f-cond);color:var(--muted);position:sticky;top:0;background:var(--panel)}
-table.vt td.na{color:var(--muted)}
-table.vt tr.zero td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.grid-in{display:grid;gap:8px;align-items:center;margin-top:4px;overflow-x:auto}
-.grid-in .hd{font:16px var(--f-cond);color:var(--muted);text-align:center}
-.grid-in .eq{color:var(--muted);text-align:center;font-family:var(--f-mono)}
-.grid-in input{min-width:56px;text-align:center}
-.vecgrid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px 10px;align-items:center;max-width:520px}
-.vecgrid .lbl{font-size:17px;padding-right:4px}
-.vecgrid .hd{font:16px var(--f-cond);color:var(--muted);text-align:center}
-.vecgrid input{text-align:center}
-
-footer.fine{margin-top:24px;color:var(--muted);font-size:15px;max-width:80ch}
-@media (max-width:420px){.tools{padding:14px 14px 18px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-</head>
-<body>
-
-<div class="page">
-  <header class="top">
-    <h1>Rechenkontrolle</h1>
-    <p>Werkzeuge zur Kontrolle von Rechnungen im Mathe-Leistungsfach: Wertetabelle, Gleichungen, Vektoren, Stochastik und Statistik. Dezimalzahlen in den Eingabefeldern mit Punkt eingeben. Schreibweise wie beim TI-30X Pro.</p>
-  </header>
-  <div class="fatal" id="fatal" hidden>Die Rechenbibliothek konnte nicht geladen werden. Bitte die Internetverbindung prüfen und die Seite neu laden.</div>
-
-  <main class="layout">
-    <!-- ================= Werkzeuge ================= -->
-    <section class="tools" aria-label="Werkzeuge">
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" data-tab="tab-table" aria-selected="true">Wertetabelle</button>
-        <button class="tab" role="tab" data-tab="tab-eq" aria-selected="false">Gleichungen</button>
-        <button class="tab" role="tab" data-tab="tab-vec" aria-selected="false">Vektoren</button>
-        <button class="tab" role="tab" data-tab="tab-dist" aria-selected="false">Stochastik</button>
-        <button class="tab" role="tab" data-tab="tab-stat" aria-selected="false">Statistik</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rechenkontrolle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" />
+    <link rel="stylesheet" href="style.css" />
+    <!-- Bibliotheken: math.js (Rechnen) und KaTeX (Formelsatz) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.2/math.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <h1>Rechenkontrolle</h1>
+        <p>
+          Werkzeuge zur Kontrolle von Rechnungen im Mathe-Leistungsfach: Wertetabelle, Gleichungen, Vektoren,
+          Stochastik und Statistik. Dezimalzahlen in den Eingabefeldern mit Punkt eingeben. Schreibweise wie
+          beim TI-30X Pro.
+        </p>
+      </header>
+      <div class="fatal" id="fatal" hidden>
+        Die Rechenbibliothek konnte nicht geladen werden. Bitte die Internetverbindung prüfen und die Seite
+        neu laden.
       </div>
 
-      <!-- Wertetabelle -->
-      <div class="panel" id="tab-table" role="tabpanel">
-        <p class="lede">Wie das <b>table</b>-Menü: Funktion eingeben, Startwert und Schrittweite wählen. Zeilen mit Funktionswert 0 werden markiert.</p>
-        <div class="fields wide">
-          <label class="fld"><span>f(x) =</span><input id="tf" value="x^3 - 3x^2 + 2"></label>
-          <label class="fld"><span>g(x) = <em>(optional)</em></span><input id="tg" value="d/dx(x^3 - 3x^2 + 2, x)"></label>
-        </div>
-        <div class="fields" style="margin-top:10px">
-          <label class="fld"><span>Start</span><input id="tstart" value="-1"></label>
-          <label class="fld"><span>Schritt</span><input id="tstep" value="0.5"></label>
-          <label class="fld"><span>Zeilen</span><input id="trows" value="13" inputmode="numeric"></label>
-        </div>
-        <div id="tout"></div>
-      </div>
-
-      <!-- Gleichungen -->
-      <div class="panel" id="tab-eq" role="tabpanel" hidden>
-        <div class="seg" data-group="eqmode">
-          <button type="button" data-val="poly" aria-pressed="true">Polynom</button>
-          <button type="button" data-val="lgs" aria-pressed="false">Lineares Gleichungssystem</button>
-          <button type="button" data-val="num" aria-pressed="false">Beliebige Gleichung</button>
-        </div>
-
-        <div id="eq-poly">
-          <p class="lede">Nullstellen von Polynomen bis Grad 4. Rationale Lösungen und Wurzelausdrücke werden exakt angegeben.</p>
-          <div class="seg" data-group="deg">
-            <button type="button" data-val="2" aria-pressed="true">Grad 2</button>
-            <button type="button" data-val="3" aria-pressed="false">Grad 3</button>
-            <button type="button" data-val="4" aria-pressed="false">Grad 4</button>
+      <main class="layout">
+        <!-- ================= Werkzeuge ================= -->
+        <section class="tools" aria-label="Werkzeuge">
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" data-tab="tab-table" aria-selected="true">Wertetabelle</button>
+            <button class="tab" role="tab" data-tab="tab-eq" aria-selected="false">Gleichungen</button>
+            <button class="tab" role="tab" data-tab="tab-vec" aria-selected="false">Vektoren</button>
+            <button class="tab" role="tab" data-tab="tab-dist" aria-selected="false">Stochastik</button>
+            <button class="tab" role="tab" data-tab="tab-stat" aria-selected="false">Statistik</button>
           </div>
-          <div class="fields" id="pfields"></div>
-          <div class="eqprev" id="pprev"></div>
-          <div id="pout"></div>
-          <h3 class="sub">Graphen</h3>
-          <div class="chart" id="pchart"></div>
-          <div id="pdisk"></div>
-        </div>
 
-        <div id="eq-lgs" hidden>
-          <p class="lede">Gauß-Verfahren mit exakten Brüchen. Die Einträge links und rechts dürfen einen Parameter enthalten, z. B. <code>a</code>, <code>2k-1</code> oder <code>t^2</code>. Dann folgt eine Fallunterscheidung nach den kritischen Parameterwerten. Auch über- und unterbestimmte Systeme sind möglich; bei unendlich vielen Lösungen wird die freie Variable so gewählt, dass möglichst keine Brüche entstehen.</p>
-          <div class="segrow">
-            <span class="seglab">Unbekannte</span>
-            <div class="seg" data-group="lgsn">
-              <button type="button" data-val="2" aria-pressed="false">2</button>
-              <button type="button" data-val="3" aria-pressed="true">3</button>
-              <button type="button" data-val="4" aria-pressed="false">4</button>
+          <!-- Wertetabelle -->
+          <div class="panel" id="tab-table" role="tabpanel">
+            <p class="lede">
+              Wie das <b>table</b>-Menü: Funktion eingeben, Startwert und Schrittweite wählen. Zeilen mit
+              Funktionswert 0 werden markiert.
+            </p>
+            <div class="fields wide">
+              <label class="fld"><span>f(x) =</span><input id="tf" value="x^3 - 3x^2 + 2" /></label>
+              <label class="fld"
+                ><span>g(x) = <em>(optional)</em></span
+                ><input id="tg" value="d/dx(x^3 - 3x^2 + 2, x)"
+              /></label>
             </div>
-            <span class="seglab">Gleichungen</span>
-            <div class="seg" data-group="lgsm">
-              <button type="button" data-val="1" aria-pressed="false">1</button>
-              <button type="button" data-val="2" aria-pressed="false">2</button>
-              <button type="button" data-val="3" aria-pressed="true">3</button>
-              <button type="button" data-val="4" aria-pressed="false">4</button>
-              <button type="button" data-val="5" aria-pressed="false">5</button>
+            <div class="fields" style="margin-top: 10px">
+              <label class="fld"><span>Start</span><input id="tstart" value="-1" /></label>
+              <label class="fld"><span>Schritt</span><input id="tstep" value="0.5" /></label>
+              <label class="fld"
+                ><span>Zeilen</span><input id="trows" value="13" inputmode="numeric"
+              /></label>
+            </div>
+            <div id="tout"></div>
+          </div>
+
+          <!-- Gleichungen -->
+          <div class="panel" id="tab-eq" role="tabpanel" hidden>
+            <div class="seg" data-group="eqmode">
+              <button type="button" data-val="poly" aria-pressed="true">Polynom</button>
+              <button type="button" data-val="lgs" aria-pressed="false">Lineares Gleichungssystem</button>
+              <button type="button" data-val="num" aria-pressed="false">Beliebige Gleichung</button>
+            </div>
+
+            <div id="eq-poly">
+              <p class="lede">
+                Nullstellen von Polynomen bis Grad 4. Rationale Lösungen und Wurzelausdrücke werden exakt
+                angegeben.
+              </p>
+              <div class="seg" data-group="deg">
+                <button type="button" data-val="2" aria-pressed="true">Grad 2</button>
+                <button type="button" data-val="3" aria-pressed="false">Grad 3</button>
+                <button type="button" data-val="4" aria-pressed="false">Grad 4</button>
+              </div>
+              <div class="fields" id="pfields"></div>
+              <div class="eqprev" id="pprev"></div>
+              <div id="pout"></div>
+              <h3 class="sub">Graphen</h3>
+              <div class="chart" id="pchart"></div>
+              <div id="pdisk"></div>
+            </div>
+
+            <div id="eq-lgs" hidden>
+              <p class="lede">
+                Gauß-Verfahren mit exakten Brüchen. Die Einträge links und rechts dürfen einen Parameter
+                enthalten, z. B. <code>a</code>, <code>2k-1</code> oder <code>t^2</code>. Dann folgt eine
+                Fallunterscheidung nach den kritischen Parameterwerten. Auch über- und unterbestimmte Systeme
+                sind möglich; bei unendlich vielen Lösungen wird die freie Variable so gewählt, dass möglichst
+                keine Brüche entstehen.
+              </p>
+              <div class="segrow">
+                <span class="seglab">Unbekannte</span>
+                <div class="seg" data-group="lgsn">
+                  <button type="button" data-val="2" aria-pressed="false">2</button>
+                  <button type="button" data-val="3" aria-pressed="true">3</button>
+                  <button type="button" data-val="4" aria-pressed="false">4</button>
+                </div>
+                <span class="seglab">Gleichungen</span>
+                <div class="seg" data-group="lgsm">
+                  <button type="button" data-val="1" aria-pressed="false">1</button>
+                  <button type="button" data-val="2" aria-pressed="false">2</button>
+                  <button type="button" data-val="3" aria-pressed="true">3</button>
+                  <button type="button" data-val="4" aria-pressed="false">4</button>
+                  <button type="button" data-val="5" aria-pressed="false">5</button>
+                </div>
+              </div>
+              <div class="grid-in" id="lgrid"></div>
+              <div class="eqprev" id="lprev"></div>
+              <div id="lout"></div>
+            </div>
+
+            <div id="eq-num" hidden>
+              <p class="lede">
+                Numerischer Löser für beliebige Gleichungen in <i>x</i>. Sucht alle Lösungen im angegebenen
+                Intervall, auch Berührstellen.
+              </p>
+              <div class="fields wide">
+                <label class="fld span-all"
+                  ><span>Gleichung</span><input id="neq" value="e^x = 3 - x^2"
+                /></label>
+              </div>
+              <div class="fields" style="margin-top: 10px">
+                <label class="fld"><span>Intervall von</span><input id="na" value="-5" /></label>
+                <label class="fld"><span>bis</span><input id="nb" value="5" /></label>
+              </div>
+              <div id="nout"></div>
             </div>
           </div>
-          <div class="grid-in" id="lgrid"></div>
-          <div class="eqprev" id="lprev"></div>
-          <div id="lout"></div>
-        </div>
 
-        <div id="eq-num" hidden>
-          <p class="lede">Numerischer Löser für beliebige Gleichungen in <i>x</i>. Sucht alle Lösungen im angegebenen Intervall, auch Berührstellen.</p>
-          <div class="fields wide">
-            <label class="fld span-all"><span>Gleichung</span><input id="neq" value="e^x = 3 - x^2"></label>
+          <!-- Vektoren -->
+          <div class="panel" id="tab-vec" role="tabpanel" hidden>
+            <p class="lede">
+              Analytische Geometrie im Raum. Einträge dürfen Terme sein, etwa <code>1/2</code> oder
+              <code>√(3)</code>. Vektor <i>c</i> ist optional (Spatprodukt, Volumen).
+            </p>
+            <div class="seg" data-group="angle">
+              <button type="button" data-val="DEG" aria-pressed="true">Grad (DEG)</button>
+              <button type="button" data-val="RAD" aria-pressed="false">Bogenmaß (RAD)</button>
+            </div>
+            <div class="vecgrid" id="vgrid"></div>
+            <div id="vout"></div>
           </div>
-          <div class="fields" style="margin-top:10px">
-            <label class="fld"><span>Intervall von</span><input id="na" value="-5"></label>
-            <label class="fld"><span>bis</span><input id="nb" value="5"></label>
+
+          <!-- Stochastik -->
+          <div class="panel" id="tab-dist" role="tabpanel" hidden>
+            <div class="seg" data-group="dist">
+              <button type="button" data-val="binom" aria-pressed="true">Binomialverteilung</button>
+              <button type="button" data-val="norm" aria-pressed="false">Normalverteilung</button>
+            </div>
+            <div id="dist-binom">
+              <p class="lede">
+                <span data-tex="X \sim B_{n;p}"></span>. Wahrscheinlichkeiten werden als
+                <span data-tex="P^{n}_{p}"></span> notiert. Beim Hypothesentest ist
+                <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter
+                der Nullhypothese.
+              </p>
+              <div class="fields">
+                <label class="fld"><span data-tex="n"></span><input id="bn" value="50" /></label>
+                <label class="fld"><span data-tex="p"></span><input id="bp" value="0.3" /></label>
+                <label class="fld"><span data-tex="k"></span><input id="bk" value="15" /></label>
+              </div>
+              <div id="bout"></div>
+              <h3 class="sub">Hypothesentest</h3>
+              <div class="fields wide">
+                <label class="fld"
+                  ><span>Test</span>
+                  <select id="btest">
+                    <option value="left">linksseitig (H₀: p ≥ p₀)</option>
+                    <option value="right">rechtsseitig (H₀: p ≤ p₀)</option>
+                    <option value="both">beidseitig (H₀: p = p₀)</option>
+                  </select>
+                </label>
+                <label class="fld"
+                  ><span>Signifikanzniveau <span data-tex="\widehat{\alpha}"></span></span
+                  ><input id="balpha" value="0.05"
+                /></label>
+              </div>
+              <div id="hout"></div>
+              <h3 class="sub">Histogramm</h3>
+              <div class="chart" id="bchart"></div>
+            </div>
+            <div id="dist-norm" hidden>
+              <p class="lede">
+                <span data-tex="X \sim N(\mu;\,\sigma^2)"></span>. Eine leere Grenze bedeutet
+                <span data-tex="-\infty"></span> bzw. <span data-tex="+\infty"></span>.
+              </p>
+              <div class="fields">
+                <label class="fld"><span data-tex="\mu"></span><input id="nmu" value="100" /></label>
+                <label class="fld"><span data-tex="\sigma"></span><input id="nsig" value="15" /></label>
+                <label class="fld"
+                  ><span>untere Grenze <span data-tex="a"></span></span><input id="nlo" value="85"
+                /></label>
+                <label class="fld"
+                  ><span>obere Grenze <span data-tex="b"></span></span><input id="nhi" value="115"
+                /></label>
+                <label class="fld"
+                  ><span>Stelle <span data-tex="x"></span> (Dichte)</span><input id="nx" value="100"
+                /></label>
+                <label class="fld"
+                  ><span>Fläche <span data-tex="A"></span> (Quantil)</span><input id="nA" value="0.95"
+                /></label>
+              </div>
+              <div class="chart" id="nchart"></div>
+              <div id="normout"></div>
+            </div>
           </div>
-          <div id="nout"></div>
-        </div>
-      </div>
 
-      <!-- Vektoren -->
-      <div class="panel" id="tab-vec" role="tabpanel" hidden>
-        <p class="lede">Analytische Geometrie im Raum. Einträge dürfen Terme sein, etwa <code>1/2</code> oder <code>√(3)</code>. Vektor <i>c</i> ist optional (Spatprodukt, Volumen).</p>
-        <div class="seg" data-group="angle">
-          <button type="button" data-val="DEG" aria-pressed="true">Grad (DEG)</button>
-          <button type="button" data-val="RAD" aria-pressed="false">Bogenmaß (RAD)</button>
-        </div>
-        <div class="vecgrid" id="vgrid"></div>
-        <div id="vout"></div>
-      </div>
-
-      <!-- Stochastik -->
-      <div class="panel" id="tab-dist" role="tabpanel" hidden>
-        <div class="seg" data-group="dist">
-          <button type="button" data-val="binom" aria-pressed="true">Binomialverteilung</button>
-          <button type="button" data-val="norm" aria-pressed="false">Normalverteilung</button>
-        </div>
-        <div id="dist-binom">
-          <p class="lede"><span data-tex="X \sim B_{n;p}"></span>. Wahrscheinlichkeiten werden als <span data-tex="P^{n}_{p}"></span> notiert. Beim Hypothesentest ist <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter der Nullhypothese.</p>
-          <div class="fields">
-            <label class="fld"><span data-tex="n"></span><input id="bn" value="50"></label>
-            <label class="fld"><span data-tex="p"></span><input id="bp" value="0.3"></label>
-            <label class="fld"><span data-tex="k"></span><input id="bk" value="15"></label>
+          <!-- Statistik -->
+          <div class="panel" id="tab-stat" role="tabpanel" hidden>
+            <p class="lede">
+              Werte durch Leerzeichen, Semikolon oder Zeilenumbruch trennen. Komma oder Punkt als
+              Dezimalzeichen.
+            </p>
+            <div class="fields wide">
+              <label class="fld"><span>Liste x</span><textarea id="sx">2 3 3 4 1 2 5 3 2 4</textarea></label>
+              <label class="fld"
+                ><span>Zweite Liste</span>
+                <select id="smode">
+                  <option value="none">keine</option>
+                  <option value="freq">Häufigkeiten zu x</option>
+                  <option value="y">y-Werte (lineare Regression)</option>
+                </select>
+              </label>
+              <label class="fld span-all" id="sylab" hidden
+                ><span id="sylabt">Liste y</span><textarea id="sy"></textarea>
+              </label>
+            </div>
+            <div id="sout"></div>
           </div>
-          <div id="bout"></div>
-          <h3 class="sub">Hypothesentest</h3>
-          <div class="fields wide">
-            <label class="fld"><span>Test</span>
-              <select id="btest">
-                <option value="left">linksseitig (H₀: p ≥ p₀)</option>
-                <option value="right">rechtsseitig (H₀: p ≤ p₀)</option>
-                <option value="both">beidseitig (H₀: p = p₀)</option>
-              </select>
-            </label>
-            <label class="fld"><span>Signifikanzniveau <span data-tex="\widehat{\alpha}"></span></span><input id="balpha" value="0.05"></label>
-          </div>
-          <div id="hout"></div>
-          <h3 class="sub">Histogramm</h3>
-          <div class="chart" id="bchart"></div>
-        </div>
-        <div id="dist-norm" hidden>
-          <p class="lede"><span data-tex="X \sim N(\mu;\,\sigma^2)"></span>. Eine leere Grenze bedeutet <span data-tex="-\infty"></span> bzw. <span data-tex="+\infty"></span>.</p>
-          <div class="fields">
-            <label class="fld"><span data-tex="\mu"></span><input id="nmu" value="100"></label>
-            <label class="fld"><span data-tex="\sigma"></span><input id="nsig" value="15"></label>
-            <label class="fld"><span>untere Grenze <span data-tex="a"></span></span><input id="nlo" value="85"></label>
-            <label class="fld"><span>obere Grenze <span data-tex="b"></span></span><input id="nhi" value="115"></label>
-            <label class="fld"><span>Stelle <span data-tex="x"></span> (Dichte)</span><input id="nx" value="100"></label>
-            <label class="fld"><span>Fläche <span data-tex="A"></span> (Quantil)</span><input id="nA" value="0.95"></label>
-          </div>
-          <div class="chart" id="nchart"></div>
-          <div id="normout"></div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      <!-- Statistik -->
-      <div class="panel" id="tab-stat" role="tabpanel" hidden>
-        <p class="lede">Werte durch Leerzeichen, Semikolon oder Zeilenumbruch trennen. Komma oder Punkt als Dezimalzeichen.</p>
-        <div class="fields wide">
-          <label class="fld"><span>Liste x</span><textarea id="sx">2 3 3 4 1 2 5 3 2 4</textarea></label>
-          <label class="fld"><span>Zweite Liste</span>
-            <select id="smode">
-              <option value="none">keine</option>
-              <option value="freq">Häufigkeiten zu x</option>
-              <option value="y">y-Werte (lineare Regression)</option>
-            </select>
-          </label>
-          <label class="fld span-all" id="sylab" hidden><span id="sylabt">Liste y</span><textarea id="sy"></textarea></label>
-        </div>
-        <div id="sout"></div>
-      </div>
-    </section>
-  </main>
+      <footer class="fine">
+        Alle Eingabefelder verstehen Terme wie <code>1/3</code>, <code>√(2)</code>, <code>2π</code>,
+        <code>sin(30)</code> oder <code>e^2</code>. Kein Produkt von Texas Instruments; Schreibweise und
+        Verfahren sind dem TI-30X Pro nachempfunden. Der Gleichungslöser für beliebige Gleichungen rechnet
+        numerisch und kann in der letzten angezeigten Stelle abweichen. Quartile nach der Methode des TI-30X
+        Pro (Median der unteren bzw. oberen Hälfte ohne den Median).
+      </footer>
+    </div>
 
-  <footer class="fine">Alle Eingabefelder verstehen Terme wie <code>1/3</code>, <code>√(2)</code>, <code>2π</code>, <code>sin(30)</code> oder <code>e^2</code>. Kein Produkt von Texas Instruments; Schreibweise und Verfahren sind dem TI-30X Pro nachempfunden. Der Gleichungslöser für beliebige Gleichungen rechnet numerisch und kann in der letzten angezeigten Stelle abweichen. Quartile nach der Methode des TI-30X Pro (Median der unteren bzw. oberen Hälfte ohne den Median).</footer>
-</div>
-
-<script>
-(() => {
-'use strict';
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-if (typeof math === 'undefined') { $('#fatal').hidden = false; return; }
-const hasK = typeof katex !== 'undefined';
-function tex(t, disp) {
-  if (!hasK) return '<span>' + esc(t) + '</span>';
-  try { return katex.renderToString((disp ? '\\displaystyle ' : '') + t, { throwOnError: false, strict: 'ignore', trust: c => c.command === '\\htmlClass' }); }
-  catch (e) { return '<span>' + esc(t) + '</span>'; }
-}
-
-/* ---------------- Speicher ---------------- */
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('rk.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('rk.' + k, JSON.stringify(v)); } catch (e) {} }
-};
-const VARS = ['x','y','z','t','a','b','c','d'];
-const state = { angle: store.get('angle', 'DEG') === 'RAD' ? 'RAD' : 'DEG', fix: null };
-
-const scope = new Map();
-for (const v of VARS) scope.set(v, 0);
-
-/* ---------------- Zahlenhilfen ---------------- */
-const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; };
-const lcm = (a, b) => a / gcd(a, b) * b;
-const bgcd = (a, b) => { if (a < 0n) a = -a; if (b < 0n) b = -b; while (b) { [a, b] = [b, a % b]; } return a; };
-
-function rat(x, maxDen, tol) {
-  if (!isFinite(x)) return null;
-  const sign = x < 0 ? -1 : 1, a = Math.abs(x);
-  let h0 = 0, h1 = 1, k0 = 1, k1 = 0, b = a;
-  for (let i = 0; i < 64; i++) {
-    const ai = Math.floor(b);
-    const h2 = ai * h1 + h0, k2 = ai * k1 + k0;
-    if (k2 > maxDen) break;
-    h0 = h1; h1 = h2; k0 = k1; k1 = k2;
-    if (Math.abs(a - h1 / k1) <= tol * Math.max(1, a)) return { p: sign * h1, q: k1 };
-    const fr = b - ai;
-    if (fr < 1e-16) break;
-    b = 1 / fr;
-  }
-  return null;
-}
-function sqrtSplit(N) {
-  let s = 1, m = N;
-  for (let i = 2; i * i <= m; i++) { while (m % (i * i) === 0) { m /= i * i; s *= i; } }
-  return [s, m];
-}
-const fracTex = (p, q) => q === 1 ? String(p) : (p < 0 ? '-' : '') + '\\frac{' + Math.abs(p) + '}{' + q + '}';
-const surd = (s, m) => m === 1 ? String(s) : (s === 1 ? '' : s) + '\\sqrt{' + m + '}';
-function surdTex(neg, s, m, q) {
-  const n = surd(s, m);
-  return (neg ? '-' : '') + (q === 1 ? n : '\\frac{' + n + '}{' + q + '}');
-}
-function comboTex(A, B, m, L) { // (A + B√m)/L
-  const sn = surd(Math.abs(B), m);
-  if (A === 0) return (B < 0 ? '-' : '') + (L === 1 ? sn : '\\frac{' + sn + '}{' + L + '}');
-  const numr = A + (B < 0 ? ' - ' : ' + ') + sn;
-  return L === 1 ? numr : '\\frac{' + numr + '}{' + L + '}';
-}
-const SQF = [2,3,5,6,7,10,11,13,14,15,17,19,21,22,23,26,29,30];
-function mixedSurd(x) {
-  if (Math.abs(x) > 1e4) return null;
-  for (let d = 1; d <= 12; d++) for (let j = 1; j <= 60; j++) {
-    if (gcd(j, d) !== 1) continue;
-    for (const n of SQF) for (const sg of [1, -1]) {
-      const rest = x - sg * j / d * Math.sqrt(n);
-      const r = rat(rest, 24, 1e-11);
-      if (r && r.p !== 0) {
-        const L0 = lcm(r.q, d);
-        let A = r.p * (L0 / r.q), B = sg * j * (L0 / d), L = L0;
-        const g = gcd(gcd(A, B), L); A /= g; B /= g; L /= g;
-        return comboTex(A, B, n, L);
-      }
-    }
-  }
-  return null;
-}
-// Exakte Darstellung (null, wenn die Dezimalzahl schon exakt ganzzahlig ist oder nichts gefunden wird)
-function exactTex(x) {
-  if (!isFinite(x)) return null;
-  const ax = Math.abs(x);
-  if (ax < 1e-12 || ax >= 1e9) return null;
-  if (Math.abs(x - Math.round(x)) <= 1e-12 * Math.max(1, ax)) return null;
-  const r = rat(x, 9999, 1e-12);
-  if (r) return fracTex(r.p, r.q);
-  const r2 = rat(x * x, 9999, 1e-11);
-  if (r2 && r2.p > 0) {
-    const N = r2.p * r2.q;
-    if (N <= 1e9) {
-      let [s, m] = sqrtSplit(N);
-      if (m > 1 && m <= 99999) { let q = r2.q; const g = gcd(s, q); s /= g; q /= g; return surdTex(x < 0, s, m, q); }
-    }
-  }
-  const rp = rat(x / Math.PI, 100, 1e-12);
-  if (rp && Math.abs(rp.p) <= 1000) {
-    const n = (Math.abs(rp.p) === 1 ? '' : Math.abs(rp.p)) + '\\pi';
-    return (rp.p < 0 ? '-' : '') + (rp.q === 1 ? n : '\\frac{' + n + '}{' + rp.q + '}');
-  }
-  return mixedSurd(x);
-}
-const stripZ = s => s.includes('.') ? s.replace(/\.?0+$/, '') : s;
-function decFmt(x) {
-  if (Object.is(x, -0) || x === 0) return { tex: '0', plain: '0', eq: true };
-  const ax = Math.abs(x);
-  let mant, exp = null;
-  if (state.fix === null) {
-    const s = (ax >= 1e10 || ax < 1e-9) ? x.toExponential(9) : x.toPrecision(10);
-    if (s.includes('e')) { const [m, e] = s.split('e'); mant = stripZ(m); exp = parseInt(e, 10); }
-    else mant = stripZ(s);
-  } else {
-    if (ax >= 1e10) { const [m, e] = x.toExponential(state.fix).split('e'); mant = m; exp = parseInt(e, 10); }
-    else { mant = x.toFixed(state.fix); if (/^-0(\.0*)?$/.test(mant)) mant = mant.slice(1); }
-  }
-  const plain = (exp === null ? mant : mant + 'ᴇ' + exp).replace('.', ',');
-  const t = mant.replace('.', '{,}') + (exp === null ? '' : '\\cdot 10^{' + exp + '}');
-  const back = exp === null ? parseFloat(mant) : parseFloat(mant + 'e' + exp);
-  return { tex: t, plain, eq: back === x };
-}
-// Wert für Ergebnislisten: exakt + Näherung
-function V(x) {
-  if (typeof x !== 'number' || !isFinite(x)) return '<span class="approx">nicht definiert</span>';
-  const ex = exactTex(x), d = decFmt(x);
-  return tex(ex ? ex + ' \\approx ' + d.tex : d.tex, !!ex);
-}
-const D = x => (typeof x === 'number' && isFinite(x)) ? tex(decFmt(x).tex) : '<span class="approx">nicht definiert</span>';
-const TX = x => exactTex(x) || decFmt(x).tex;
-
-/* ---------------- Mathe-Kern ---------------- */
-const M = math.create(math.all);
-M.config({ predictable: true });
-
-function num(v) {
-  if (typeof v === 'number') return v;
-  if (typeof v === 'boolean') return v ? 1 : 0;
-  if (M.isFraction(v) || M.isBigNumber(v)) return M.number(v);
-  if (M.isComplex(v)) return Math.abs(v.im) <= 1e-12 * Math.max(1, Math.abs(v.re)) ? v.re : NaN;
-  if (M.isMatrix(v) || Array.isArray(v)) throw new Error('Hier wird eine Zahl erwartet, kein Vektor');
-  throw new Error('Hier wird eine Zahl erwartet');
-}
-const toRad = x => state.angle === 'DEG' ? x * Math.PI / 180 : x;
-const fromRad = x => state.angle === 'DEG' ? x * 180 / Math.PI : x;
-const tfix = y => Math.abs(y) < 1e-15 ? 0 : y;
-const argsTex = (node, opt) => node.args.map(a => a.toTex(opt));
-
-const imp = {};
-const trig = {
-  Dsin: [x => tfix(Math.sin(toRad(x))), '\\sin'],
-  Dcos: [x => tfix(Math.cos(toRad(x))), '\\cos'],
-  Dtan: [x => { const r = toRad(x); if (Math.abs(Math.cos(r)) < 1e-15) throw new Error('tan ist an dieser Stelle nicht definiert'); return tfix(Math.tan(r)); }, '\\tan'],
-  Dasin: [x => { if (x < -1 || x > 1) throw new Error('sin⁻¹ ist nur für −1 ≤ x ≤ 1 definiert'); return fromRad(Math.asin(x)); }, '\\sin^{-1}'],
-  Dacos: [x => { if (x < -1 || x > 1) throw new Error('cos⁻¹ ist nur für −1 ≤ x ≤ 1 definiert'); return fromRad(Math.acos(x)); }, '\\cos^{-1}'],
-  Datan: [x => fromRad(Math.atan(x)), '\\tan^{-1}']
-};
-for (const [name, [f, t]] of Object.entries(trig)) {
-  const g = function (x) { if (arguments.length !== 1) throw new Error('Winkelfunktionen erwarten genau ein Argument'); return f(num(x)); };
-  g.toTex = (node, opt) => t + '\\left(' + argsTex(node, opt)[0] + '\\right)';
-  imp[name] = g;
-}
-imp.Lg = function (x, b) {
-  x = num(x);
-  if (x <= 0) throw new Error('Logarithmus nur für positive Zahlen definiert');
-  if (b === undefined) return Math.log10(x);
-  b = num(b);
-  if (b <= 0 || b === 1) throw new Error('Basis des Logarithmus muss positiv und ungleich 1 sein');
-  return Math.log(x) / Math.log(b);
-};
-imp.Lg.toTex = (node, opt) => { const a = argsTex(node, opt); return a.length === 2 ? '\\log_{' + a[1] + '}\\left(' + a[0] + '\\right)' : '\\log\\left(' + a[0] + '\\right)'; };
-imp.root = function (n, x) {
-  n = num(n); x = num(x);
-  if (n === 0) throw new Error('Wurzelexponent darf nicht 0 sein');
-  if (x < 0) { if (Number.isInteger(n) && Math.abs(n) % 2 === 1) return -Math.pow(-x, 1 / n); throw new Error('Gerade Wurzel aus negativer Zahl ist nicht reell'); }
-  const r = Math.pow(x, 1 / n), rr = Math.round(r);
-  return Math.abs(Math.pow(rr, n) - x) < 1e-12 * Math.max(1, x) ? rr : r;
-};
-imp.root.toTex = (node, opt) => { const a = argsTex(node, opt); return '\\sqrt[' + a[0] + ']{' + a[1] + '}'; };
-function intArg(v, name) { v = num(v); if (!Number.isInteger(v) || v < 0) throw new Error(name + ' muss eine natürliche Zahl sein'); return v; }
-imp.nCr = function (n, k) { n = intArg(n, 'n'); k = intArg(k, 'k'); return k > n ? 0 : M.combinations(n, k); };
-imp.nCr.toTex = (node, opt) => { const a = argsTex(node, opt); return '\\binom{' + a[0] + '}{' + a[1] + '}'; };
-imp.nPr = function (n, k) { n = intArg(n, 'n'); k = intArg(k, 'k'); return k > n ? 0 : M.permutations(n, k); };
-imp.nPr.toTex = (node, opt) => { const a = argsTex(node, opt); return a[0] + '\\,\\mathrm{nPr}\\,' + a[1]; };
-
-function copyScope(sc) {
-  const m = new Map(scope);
-  if (sc && sc !== scope && typeof sc.keys === 'function') {
-    try { for (const k of sc.keys()) m.set(k, sc.get(k)); } catch (e) {}
-  }
-  return m;
-}
-function rawSetup(args, sc, full, label) {
-  let name = 'x', rest;
-  if (args.length === full) {
-    if (!M.isSymbolNode(args[1])) throw new Error(label + ': Das zweite Argument muss die Variable sein');
-    name = args[1].name; rest = args.slice(2);
-  } else if (args.length === full - 1) rest = args.slice(1);
-  else throw new Error(label + ': falsche Anzahl an Argumenten');
-  const m = copyScope(sc);
-  const vals = rest.map(a => num(a.compile().evaluate(m)));
-  vals.forEach(v => { if (!isFinite(v)) throw new Error(label + ': Grenze/Stelle ist keine endliche Zahl'); });
-  const code = args[0].compile();
-  const f = t => { m.set(name, t); return num(code.evaluate(m)); };
-  return { f, vals, name };
-}
-function nDeriv(args, _m, sc) {
-  const { f, vals: [a] } = rawSetup(args, sc, 3, 'd/dx');
-  const h = 1e-3 * Math.max(1, Math.abs(a));
-  const r = (-f(a + 2 * h) + 8 * f(a + h) - 8 * f(a - h) + f(a - 2 * h)) / (12 * h);
-  if (!isFinite(r)) throw new Error('d/dx: an dieser Stelle nicht berechenbar');
-  return r;
-}
-nDeriv.rawArgs = true;
-nDeriv.toTex = (node, opt) => { const a = argsTex(node, opt); const v = a.length === 3 ? a[1] : 'x'; return '\\left.\\frac{d}{d' + v + '}\\left(' + a[0] + '\\right)\\right|_{' + v + '=' + a[a.length - 1] + '}'; };
-imp.nDeriv = nDeriv;
-
-const XGK = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926, 0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961, 0.207784955007898467600689403773245, 0];
-const WGK = [0.022935322010529224963732008058970, 0.063092092629978553290700663189204, 0.104790010322250183839876322541518, 0.140653259715525918745189590510238, 0.169004726639267902826583426598550, 0.190350578064785409913256402421014, 0.204432940075298892414161999234649, 0.209482141084727828012999174891714];
-const WG = [0.129484966168869693270611432679082, 0.279705391489276667901467771423780, 0.381830050505118944950369775488975, 0.417959183673469387755102040816327];
-function gk15(f, a, b) {
-  const c = (a + b) / 2, h = (b - a) / 2, fc = f(c);
-  let rk = WGK[7] * fc, rg = WG[3] * fc;
-  for (let j = 0; j < 7; j++) {
-    const dx = h * XGK[j], s = f(c - dx) + f(c + dx);
-    rk += WGK[j] * s;
-    if (j % 2 === 1) rg += WG[(j - 1) / 2] * s;
-  }
-  return { v: rk * h, e: Math.abs((rk - rg) * h) };
-}
-function integrate(f, a, b) {
-  if (a === b) return 0;
-  let sign = 1; if (a > b) { [a, b] = [b, a]; sign = -1; }
-  let evals = 0;
-  const F = x => {
-    if (++evals > 400000) throw new Error('∫: Integral konvergiert nicht (Polstelle im Intervall?)');
-    const y = f(x);
-    if (!isFinite(y)) throw new Error('∫: Funktion ist im Intervall nicht überall definiert');
-    return y;
-  };
-  const first = gk15(F, a, b);
-  const tol = Math.max(1e-14, 1e-12 * Math.abs(first.v));
-  const rec = (a, b, r, t, depth) => {
-    if (r.e <= t || depth >= 50 || (b - a) < 1e-13 * Math.max(1, Math.abs(a))) return r.v;
-    const m = (a + b) / 2;
-    return rec(a, m, gk15(F, a, m), t / Math.SQRT2, depth + 1) + rec(m, b, gk15(F, m, b), t / Math.SQRT2, depth + 1);
-  };
-  return sign * rec(a, b, first, tol, 0);
-}
-function nInt(args, _m, sc) { const { f, vals: [a, b] } = rawSetup(args, sc, 4, '∫'); return integrate(f, a, b); }
-nInt.rawArgs = true;
-nInt.toTex = (node, opt) => { const a = argsTex(node, opt); const v = a.length === 4 ? a[1] : 'x'; return '\\int_{' + a[a.length - 2] + '}^{' + a[a.length - 1] + '}' + a[0] + '\\,d' + v; };
-imp.nInt = nInt;
-function iterRange(args, sc, label) {
-  const { f, vals: [a, b] } = rawSetup(args, sc, 4, label);
-  if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error(label + ': Start und Ende müssen ganze Zahlen sein');
-  if (b - a > 1e6) throw new Error(label + ': höchstens eine Million Summanden');
-  return { f, a, b };
-}
-function sigma(args, _m, sc) { const { f, a, b } = iterRange(args, sc, 'Σ'); let s = 0; for (let k = a; k <= b; k++) s += f(k); return s; }
-sigma.rawArgs = true;
-sigma.toTex = (node, opt) => { const a = argsTex(node, opt); const v = a.length === 4 ? a[1] : 'x'; return '\\sum_{' + v + '=' + a[a.length - 2] + '}^{' + a[a.length - 1] + '}\\left(' + a[0] + '\\right)'; };
-imp.sigma = sigma;
-function prodf(args, _m, sc) { const { f, a, b } = iterRange(args, sc, 'Π'); let s = 1; for (let k = a; k <= b; k++) s *= f(k); return s; }
-prodf.rawArgs = true;
-prodf.toTex = (node, opt) => { const a = argsTex(node, opt); const v = a.length === 4 ? a[1] : 'x'; return '\\prod_{' + v + '=' + a[a.length - 2] + '}^{' + a[a.length - 1] + '}\\left(' + a[0] + '\\right)'; };
-imp.prodf = prodf;
-
-/* Verteilungen */
-function lnGamma(z) {
-  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lnGamma(1 - z);
-  z -= 1; let x = c[0];
-  for (let i = 1; i < 9; i++) x += c[i] / (z + i);
-  const t = z + 7.5;
-  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
-}
-function checkBinom(n, p) {
-  if (!Number.isInteger(n) || n < 0) throw new Error('n muss eine natürliche Zahl sein');
-  if (n > 200000) throw new Error('n ist zu groß (höchstens 200 000)');
-  if (!(p >= 0 && p <= 1)) throw new Error('p muss zwischen 0 und 1 liegen');
-}
-function binomPmf(n, p, k) {
-  if (!Number.isInteger(k) || k < 0 || k > n) return 0;
-  if (p === 0) return k === 0 ? 1 : 0;
-  if (p === 1) return k === n ? 1 : 0;
-  if (n <= 1000) return M.combinations(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
-  return Math.exp(lnGamma(n + 1) - lnGamma(k + 1) - lnGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log1p(-p));
-}
-function binomRange(n, p, a, b) {
-  const lo = Math.max(0, Math.ceil(a - 1e-9)), hi = Math.min(n, Math.floor(b + 1e-9));
-  let s = 0; for (let k = lo; k <= hi; k++) s += binomPmf(n, p, k);
-  return Math.min(1, s);
-}
-imp.binompdf = function (n, p, k) { n = num(n); p = num(p); k = num(k); checkBinom(n, p); return binomPmf(n, p, k); };
-imp.binomcdf = function (n, p, a, b) {
-  n = num(n); p = num(p); checkBinom(n, p);
-  if (b === undefined) return binomRange(n, p, 0, num(a));
-  return binomRange(n, p, num(a), num(b));
-};
-const Phi = z => z === Infinity ? 1 : z === -Infinity ? 0 : (z < 0 ? 0.5 * (1 - M.erf(-z / Math.SQRT2)) : 0.5 * (1 + M.erf(z / Math.SQRT2)));
-function checkSig(s) { if (!(s > 0)) throw new Error('σ muss größer als 0 sein'); }
-imp.normalpdf = function (x, mu = 0, s = 1) { x = num(x); mu = num(mu); s = num(s); checkSig(s); const z = (x - mu) / s; return Math.exp(-z * z / 2) / (s * Math.sqrt(2 * Math.PI)); };
-imp.normalcdf = function (a, b, mu = 0, s = 1) { a = num(a); b = num(b); mu = num(mu); s = num(s); checkSig(s); return Phi((b - mu) / s) - Phi((a - mu) / s); };
-function invPhi(p) {
-  if (!(p > 0 && p < 1)) throw new Error('Fläche muss zwischen 0 und 1 liegen');
-  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
-  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
-  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
-  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
-  const pl = 0.02425; let x, q, r;
-  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); x = (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
-  else if (p <= 1 - pl) { q = p - 0.5; r = q * q; x = (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
-  else { q = Math.sqrt(-2 * Math.log(1 - p)); x = -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
-  for (let i = 0; i < 2; i++) { const e = Phi(x) - p, u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2); x = x - u / (1 + x * u / 2); }
-  return x;
-}
-imp.invNorm = function (A, mu = 0, s = 1) { A = num(A); mu = num(mu); s = num(s); checkSig(s); return mu + s * invPhi(A); };
-imp.poissonpdf = function (l, k) { l = num(l); k = num(k); if (!(l > 0)) throw new Error('λ muss größer als 0 sein'); if (!Number.isInteger(k) || k < 0) return 0; return Math.exp(-l + k * Math.log(l) - lnGamma(k + 1)); };
-imp.poissoncdf = function (l, k) { l = num(l); k = Math.floor(num(k)); let s = 0; for (let i = 0; i <= k; i++) s += imp.poissonpdf(l, i); return Math.min(1, s); };
-function toVec(v) {
-  const arr = M.isMatrix(v) ? v.toArray() : v;
-  if (!Array.isArray(arr)) throw new Error('Vektor erwartet, z. B. [1, 2, 3]');
-  return M.flatten(arr).map(num);
-}
-imp.winkel = function (a, b) {
-  const u = toVec(a), w = toVec(b);
-  if (u.length !== w.length) throw new Error('Vektoren haben unterschiedliche Dimension');
-  const dd = u.reduce((s, x, i) => s + x * w[i], 0), nu = Math.hypot(...u), nw = Math.hypot(...w);
-  if (!nu || !nw) throw new Error('Winkel mit dem Nullvektor ist nicht definiert');
-  return fromRad(Math.acos(Math.max(-1, Math.min(1, dd / (nu * nw)))));
-};
-M.import(imp);
-
-/* ---------------- Eingabe aufbereiten ---------------- */
-function preprocess(src) {
-  let s = src;
-  s = s.replace(/d\/dx\s*\(/g, 'nDeriv(').replace(/∫\s*\(/g, 'nInt(').replace(/Σ\s*\(/g, 'sigma(').replace(/[Π∏]\s*\(/g, 'prodf(');
-  s = s.replace(/\b(sin|cos|tan)⁻¹\s*\(/g, (m, f) => 'Da' + f + '(');
-  s = s.replace(/\b(arc|a)?(sin|cos|tan)\s*\(/g, (m, pre, f) => 'D' + (pre ? 'a' : '') + f + '(');
-  s = s.replace(/ˣ√\s*\(/g, 'root(');
-  s = s.replace(/√\s*\(/g, 'sqrt(');
-  s = s.replace(/√\s*([0-9.]+|[A-Za-z]\w*)/g, 'sqrt($1)');
-  s = s.replace(/⁻¹/g, '^(-1)').replace(/²/g, '^2').replace(/³/g, '^3');
-  s = s.replace(/ᴇ/g, '*10^');
-  s = s.replace(/\blog\s*\(/g, 'Lg(').replace(/\blg\s*\(/g, 'Lg(').replace(/\bln\s*\(/g, 'log(');
-  s = s.replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
-  s = s.replace(/π/g, ' pi ').replace(/∞/g, 'Infinity');
-  s = s.replace(/([\w.]+)\s*n([CP])r\s*([\w.]+)/g, 'n$2r($1,$3)');
-  return s;
-}
-function closeParens(s) {
-  let d = 0;
-  for (const ch of s) { if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1); }
-  return s + ')'.repeat(d);
-}
-const TEXOPT = { parenthesis: 'auto', implicit: 'hide' };
-
-function germanError(e) {
-  const m = String(e && e.message || e);
-  let r;
-  if ((r = m.match(/Undefined symbol (\S+)/))) {
-    const n = r[1];
-    return 'Unbekannter Name „' + n + '“' + (n.length > 1 && /^[a-z]+$/i.test(n) ? '. Für ein Produkt Malzeichen oder Leerzeichen setzen, z. B. ' + n.split('').join('*') : '');
-  }
-  if ((r = m.match(/Undefined function (\S+)/))) return 'Unbekannte Funktion „' + r[1] + '“';
-  if (/Unexpected end of expression/.test(m)) return 'Syntaxfehler: Der Ausdruck ist unvollständig';
-  if (/Parenthesis \) expected/.test(m)) return 'Syntaxfehler: Es fehlt eine schließende Klammer';
-  if (/Invalid left hand side/.test(m)) return 'Ein „=“ ist hier nicht möglich. Gleichungen löst das Werkzeug „Gleichungen“';
-  if (/Too many arguments|Too few arguments|Wrong number of arguments/.test(m)) return 'Falsche Anzahl an Argumenten';
-  if (/Dimension mismatch|dimension/i.test(m)) return 'Dimensionsfehler: Vektoren bzw. Matrizen passen nicht zusammen';
-  if (/Unexpected type of argument/.test(m)) return 'Falscher Argumenttyp (z. B. Vektor statt Zahl)';
-  if (/Value expected|Unexpected operator|Syntax error|Unexpected|Char/.test(m)) return 'Syntaxfehler';
-  return m;
-}
-/* ---------------- Werkzeuge: Hilfen ---------------- */
-function evalNum(str, label, allowEmpty) {
-  const s = String(str).trim();
-  if (!s) { if (allowEmpty) return null; throw new Error(label + ': Wert fehlt'); }
-  let v;
-  try { v = num(M.evaluate(closeParens(preprocess(s)), copyScope())); }
-  catch (e) { throw new Error(label + ': ' + germanError(e)); }
-  if (!isFinite(v) && !(allowEmpty === 'inf' && Math.abs(v) === Infinity)) throw new Error(label + ': kein gültiger Zahlenwert');
-  return v;
-}
-function compileFn(str, label, v = 'x') {
-  const s = str.trim();
-  if (!s) throw new Error(label + ': Term fehlt');
-  let code;
-  try { code = M.parse(closeParens(preprocess(s))).compile(); }
-  catch (e) { throw new Error(label + ': ' + germanError(e)); }
-  const m = copyScope();
-  const f = t => { m.set(v, t); return num(code.evaluate(m)); };
-  try { f(0.123456); } catch (e) { const g = germanError(e); if (/Unbekannt|Syntax|Argument/.test(g)) throw new Error(label + ': ' + g); }
-  return f;
-}
-const errBox = e => '<p class="err">' + esc(germanError(e)) + '</p>';
-const resList = (items, single) => '<dl class="res' + (single ? ' single' : '') + '">' + items.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>';
-const T = t => tex(t);
-const debounce = (fn, ms) => { let id; return () => { clearTimeout(id); id = setTimeout(fn, ms); }; };
-const subIdx = i => String(i).split('').map(c => '₀₁₂₃₄₅₆₇₈₉'[+c]).join('');
-
-/* Wertetabelle */
-function calcTable() {
-  const out = $('#tout');
-  try {
-    const f = compileFn($('#tf').value, 'f(x)');
-    const gs = $('#tg').value.trim();
-    const g = gs ? compileFn(gs, 'g(x)') : null;
-    const x0 = evalNum($('#tstart').value, 'Start'), dx = evalNum($('#tstep').value, 'Schritt');
-    const rows = Math.round(evalNum($('#trows').value, 'Zeilen'));
-    if (dx === 0) throw new Error('Die Schrittweite darf nicht 0 sein');
-    if (!(rows >= 1 && rows <= 500)) throw new Error('Zeilen: zwischen 1 und 500');
-    const cell = (fn, x) => { try { const y = fn(x); if (!isFinite(y)) return null; const z = Math.abs(y) < 1e-11; return { s: decFmt(z ? 0 : y).plain, z }; } catch (e) { return null; } };
-    let html = '<div class="tablewrap"><table class="vt"><thead><tr><th>x</th><th>f(x)</th>' + (g ? '<th>g(x)</th>' : '') + '</tr></thead><tbody>';
-    for (let i = 0; i < rows; i++) {
-      const x = parseFloat((x0 + i * dx).toPrecision(12));
-      const a = cell(f, x), b = g ? cell(g, x) : null;
-      const td = c => c ? '<td>' + esc(c.s.replace('-', '−')) + '</td>' : '<td class="na">nicht def.</td>';
-      html += '<tr' + (a && a.z ? ' class="zero"' : '') + '><td>' + esc(decFmt(x).plain.replace('-', '−')) + '</td>' + td(a) + (g ? td(b) : '') + '</tr>';
-    }
-    out.innerHTML = html + '</tbody></table></div>';
-  } catch (e) { out.innerHTML = errBox(e); }
-}
-
-/* Polynom */
-const sup = p => ({ 0: '', 1: '', 2: '²', 3: '³', 4: '⁴' })[p];
-const polyVals = { 2: ['1', '-2', '-2'], 3: ['1', '-2', '-5', '6'], 4: ['1', '0', '-5', '0', '4'] };
-let polyDeg = 2;
-function buildPolyFields() {
-  $('#pfields').innerHTML = polyVals[polyDeg].map((v, i) => {
-    const p = polyDeg - i;
-    return '<label class="fld"><span>' + 'abcde'[i] + (p > 0 ? ' · x' + sup(p) : '') + '</span><input id="pc' + i + '" value="' + esc(v) + '"></label>';
-  }).join('');
-}
-function polyTex(c, v = 'x') {
-  const deg = c.length - 1; let s = '';
-  c.forEach((a, i) => {
-    if (a === 0) return;
-    const p = deg - i, abs = Math.abs(a);
-    let ct = TX(abs);
-    if (abs === 1 && p > 0) ct = '';
-    const term = ct + (p > 1 ? v + '^{' + p + '}' : p === 1 ? v : '');
-    s += s === '' ? (a < 0 ? '-' : '') + term : (a < 0 ? ' - ' : ' + ') + term;
-  });
-  return (s || '0') + ' = 0';
-}
-function hornerBig(P, p, q) { let v = P[0]; let qp = 1n; for (let i = 1; i < P.length; i++) { qp *= q; v = v * p + P[i] * qp; } return v; }
-function divisors(N) { const out = []; for (let i = 1; i * i <= N; i++) if (N % i === 0) { out.push(i); if (i * i !== N) out.push(N / i); } return out.sort((a, b) => a - b); }
-function findRatRoot(P) {
-  const a0 = Number(P[P.length - 1] < 0n ? -P[P.length - 1] : P[P.length - 1]), an = Number(P[0] < 0n ? -P[0] : P[0]);
-  if (a0 > 1e12 || an > 1e12) return null;
-  const dp = divisors(a0), dq = divisors(an);
-  for (const q of dq) for (const p of dp) {
-    if (gcd(p, q) !== 1) continue;
-    for (const sg of [1n, -1n]) { const bp = sg * BigInt(p), bq = BigInt(q); if (hornerBig(P, bp, bq) === 0n) return { p: bp, q: bq }; }
-  }
-  return null;
-}
-function deflate(P, p, q) { const b = [P[0] / q]; for (let i = 1; i < P.length - 1; i++) b.push((P[i] + p * b[i - 1]) / q); return b; }
-function ratRoot(p, q) {
-  if (q < 0n) { p = -p; q = -q; }
-  const g = bgcd(p, q) || 1n; p /= g; q /= g;
-  return { re: Number(p) / Number(q), im: 0, tex: q === 1n ? String(p) : fracTex(Number(p), Number(q)), q: [p, q] };
-}
-function quadExact(a, b, c) {
-  const Dd = b * b - 4 * a * c;
-  if (!Number.isSafeInteger(Dd) || !Number.isSafeInteger(b * b)) return numericRoots([a, b, c]);
-  if (Dd < 0) return numericRoots([a, b, c]);
-  if (Dd === 0) { const r = ratRoot(BigInt(-b), BigInt(2 * a)); return [r, { ...r }]; }
-  const [s, m] = sqrtSplit(Dd);
-  if (m === 1) return [ratRoot(BigInt(-b - s), BigInt(2 * a)), ratRoot(BigInt(-b + s), BigInt(2 * a))];
-  let B = -b, S = s, Q = 2 * a;
-  if (Q < 0) { B = -B; Q = -Q; }
-  const g = gcd(gcd(B, S), Q); B /= g; S /= g; Q /= g;
-  return [-1, 1].map(sg => ({ re: (B + sg * S * Math.sqrt(m)) / Q, im: 0, tex: comboTex(B, sg * S, m, Q), surd: [B, sg * S, m, Q] }));
-}
-function cmul(a, b) { return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; }
-function cdiv(a, b) { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }
-function cpoly(c, z) { let v = [c[0], 0]; for (let i = 1; i < c.length; i++) { v = cmul(v, z); v[0] += c[i]; } return v; }
-function numericRoots(c) {
-  const n = c.length - 1;
-  const a = c.map(v => v / c[0]);
-  let z = []; let w = [1, 0];
-  for (let k = 0; k < n; k++) { z.push(w.slice()); w = cmul(w, [0.4, 0.9]); }
-  for (let it = 0; it < 2000; it++) {
-    let maxd = 0;
-    for (let i = 0; i < n; i++) {
-      let den = [1, 0];
-      for (let j = 0; j < n; j++) if (j !== i) den = cmul(den, [z[i][0] - z[j][0], z[i][1] - z[j][1]]);
-      const dlt = cdiv(cpoly(a, z[i]), den);
-      z[i] = [z[i][0] - dlt[0], z[i][1] - dlt[1]];
-      maxd = Math.max(maxd, Math.hypot(dlt[0], dlt[1]));
-    }
-    if (maxd < 1e-15) break;
-  }
-  const dc = a.slice(0, -1).map((v, i) => v * (n - i));
-  return z.map(r => {
-    for (let k = 0; k < 4; k++) { const fv = cpoly(a, r), dv = cpoly(dc, r); if (Math.hypot(dv[0], dv[1]) < 1e-300) break; const s = cdiv(fv, dv); r = [r[0] - s[0], r[1] - s[1]]; }
-    if (Math.abs(r[1]) < 1e-7 * Math.max(1, Math.abs(r[0]))) {
-      let x = r[0];
-      for (let k = 0; k < 6; k++) { const fv = cpoly(a, [x, 0])[0], dv = cpoly(dc, [x, 0])[0]; if (!dv) break; const nx = x - fv / dv; if (!isFinite(nx)) break; x = nx; }
-      return { re: x, im: 0, tex: TX(x) };
-    }
-    return { re: r[0], im: r[1], tex: null };
-  });
-}
-function polySolve(coef) {
-  let c = coef.slice();
-  while (c.length && c[0] === 0) c.shift();
-  if (c.length === 0) return { all: true };
-  if (c.length === 1) return { roots: [] };
-  const roots = [];
-  const rs = c.map(v => rat(v, 99999, 1e-12));
-  if (rs.every(Boolean)) {
-    let L = 1; for (const r of rs) L = lcm(L, r.q);
-    let P = rs.map(r => BigInt(r.p) * BigInt(L / r.q));
-    let g = 0n; for (const v of P) g = bgcd(g, v);
-    if (g > 1n) P = P.map(v => v / g);
-    while (P.length > 1 && P[P.length - 1] === 0n) { P.pop(); roots.push(ratRoot(0n, 1n)); }
-    while (P.length > 3) { const f = findRatRoot(P); if (!f) break; P = deflate(P, f.p, f.q); roots.push(ratRoot(f.p, f.q)); }
-    const deg = P.length - 1;
-    if (deg === 1) roots.push(ratRoot(-P[1], P[0]));
-    else if (deg === 2) roots.push(...quadExact(Number(P[0]), Number(P[1]), Number(P[2])));
-    else if (deg >= 3) roots.push(...numericRoots(P.map(Number)));
-  } else roots.push(...numericRoots(c));
-  roots.sort((a, b) => (a.im !== 0) - (b.im !== 0) || a.re - b.re || a.im - b.im);
-  return { roots };
-}
-function calcPoly() {
-  const out = $('#pout'), prev = $('#pprev');
-  try {
-    const c = polyVals[polyDeg].map((s, i) => evalNum(s, 'abcde'[i]));
-    if (c[0] === 0) throw new Error('Der Leitkoeffizient a darf nicht 0 sein');
-    prev.innerHTML = tex(polyTex(c), true);
-    const res = polySolve(c);
-    const items = [];
-    const real = res.roots.filter(r => r.im === 0), cpx = res.roots.filter(r => r.im !== 0);
-    const groups = [];
-    for (const r of real) {
-      const last = groups[groups.length - 1];
-      if (last && (last.r.tex === r.tex || Math.abs(last.r.re - r.re) < 1e-7 * Math.max(1, Math.abs(r.re)))) last.k++;
-      else groups.push({ r, k: 1 });
-    }
-    let idx = 1;
-    const mult = ['', '', 'doppelte Nullstelle', 'dreifache Nullstelle', 'vierfache Nullstelle'];
-    for (const g of groups) {
-      const label = 'x' + subIdx(idx) + (g.k > 1 ? ' = x' + subIdx(idx + g.k - 1) : '');
-      const ex = exactTex(g.r.re), d = decFmt(g.r.re);
-      let v = tex(g.r.tex, true);
-      if (g.r.tex !== d.tex && !(ex === null && Number.isInteger(Math.round(g.r.re * 1e9) / 1e9) && g.r.tex === d.tex)) v += ' <span class="approx">≈ ' + esc(d.plain) + '</span>';
-      if (g.k > 1) v += '<span class="note">' + mult[g.k] + '</span>';
-      items.push([esc(label), v]);
-      idx += g.k;
-    }
-    for (let i = 0; i < cpx.length; i++) {
-      const r = cpx[i];
-      if (r.im < 0 && cpx.some(o => o !== r && Math.abs(o.re - r.re) < 1e-9 && Math.abs(o.im + r.im) < 1e-9)) continue;
-      const t = (Math.abs(r.re) < 1e-13 ? '' : TX(r.re) + ' ') + '\\pm ' + TX(Math.abs(r.im)) + '\\,i';
-      items.push([esc('x' + subIdx(idx) + ', x' + subIdx(idx + 1)), tex(t) + '<span class="note">nicht reell</span>']);
-      idx += 2;
-    }
-    let html = real.length ? resList(items, true) : '<p class="lede" style="margin-top:14px">Keine reellen Lösungen.</p>' + (items.length ? resList(items, true) : '');
-    if (polyDeg === 2) {
-      const [a, b, cc] = c, xs = -b / (2 * a), ys = cc - b * b / (4 * a);
-      html += '<h3 class="sub">Scheitelpunkt</h3>' + resList([['S', tex('\\left(' + TX(xs) + '\\;\\middle|\\;{' + TX(ys) + '}\\right)', true) + (exactTex(xs) || exactTex(ys) ? ' <span class="approx">≈ (' + esc(decFmt(xs).plain) + ' | ' + esc(decFmt(ys).plain) + ')</span>' : '')], ['Diskriminante', V(b * b - 4 * a * cc)]], true);
-    }
-    out.innerHTML = html;
-    drawPoly(c);
-    $('#pdisk').innerHTML = kurvendiskussion(c);
-  } catch (e) { prev.innerHTML = ''; out.innerHTML = errBox(e); drawPoly(null); $('#pdisk').innerHTML = ''; }
-}
-
-/* LGS mit exakten Brüchen, optional mit einem Parameter */
-class Q {
-  constructor(n, d = 1n) { n = BigInt(n); d = BigInt(d); if (d === 0n) throw new Error('Division durch 0'); if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d) || 1n; this.n = n / g; this.d = d / g; }
-  add(o) { return new Q(this.n * o.d + o.n * this.d, this.d * o.d); }
-  sub(o) { return new Q(this.n * o.d - o.n * this.d, this.d * o.d); }
-  mul(o) { return new Q(this.n * o.n, this.d * o.d); }
-  div(o) { if (o.n === 0n) throw new Error('Division durch 0'); return new Q(this.n * o.d, this.d * o.n); }
-  neg() { return new Q(-this.n, this.d); }
-  isZero() { return this.n === 0n; }
-  isOne() { return this.n === 1n && this.d === 1n; }
-  isNeg() { return this.n < 0n; }
-  val() { return Number(this.n) / Number(this.d); }
-  mag() { return Math.abs(this.val()); }
-  tex() { return this.d === 1n ? String(this.n) : (this.n < 0n ? '-' : '') + '\\frac{' + (this.n < 0n ? -this.n : this.n) + '}{' + this.d + '}'; }
-  coefTex() { return this.tex(); }
-}
-const Q0 = new Q(0n), Q1 = new Q(1n);
-class Fl {
-  constructor(v) { this.v = v; }
-  add(o) { return new Fl(this.v + o.v); } sub(o) { return new Fl(this.v - o.v); }
-  mul(o) { return new Fl(this.v * o.v); } div(o) { return new Fl(this.v / o.v); }
-  neg() { return new Fl(-this.v); }
-  isZero() { return Math.abs(this.v) < 1e-10; } isOne() { return Math.abs(this.v - 1) < 1e-12; }
-  isNeg() { return !this.isZero() && this.v < 0; }
-  val() { return this.v; } mag() { return Math.abs(this.v); }
-  tex() { return TX(this.isZero() ? 0 : this.v); }
-  coefTex() { return this.tex(); }
-}
-// Polynome im Parameter (Koeffizienten exakt, niedrigster Grad zuerst)
-class Poly {
-  constructor(c) { c = c.slice(); while (c.length && c[c.length - 1].isZero()) c.pop(); this.c = c; }
-  static k(q) { return new Poly([q]); }
-  static X() { return new Poly([Q0, Q1]); }
-  deg() { return this.c.length - 1; }
-  isZero() { return this.c.length === 0; }
-  lead() { return this.c[this.c.length - 1]; }
-  terms() { return this.c.filter(x => !x.isZero()).length; }
-  add(o) { const n = Math.max(this.c.length, o.c.length), r = []; for (let i = 0; i < n; i++) r.push((this.c[i] || Q0).add(o.c[i] || Q0)); return new Poly(r); }
-  neg() { return new Poly(this.c.map(x => x.neg())); }
-  sub(o) { return this.add(o.neg()); }
-  scale(q) { return new Poly(this.c.map(x => x.mul(q))); }
-  mul(o) {
-    if (this.isZero() || o.isZero()) return new Poly([]);
-    const r = Array(this.c.length + o.c.length - 1).fill(Q0);
-    this.c.forEach((a, i) => o.c.forEach((b, j) => { r[i + j] = r[i + j].add(a.mul(b)); }));
-    return new Poly(r);
-  }
-  divmod(o) {
-    if (o.isZero()) throw new Error('Division durch 0');
-    let r = this; const qc = [], dd = o.deg(), dl = o.lead();
-    while (!r.isZero() && r.deg() >= dd) {
-      const k = r.deg() - dd, f = r.lead().div(dl);
-      qc[k] = f;
-      r = r.sub(new Poly(Array(k).fill(Q0).concat(o.c.map(x => x.mul(f)))));
-    }
-    for (let i = 0; i < qc.length; i++) if (!qc[i]) qc[i] = Q0;
-    return { q: new Poly(qc), r };
-  }
-  monic() { return this.isZero() ? this : this.scale(Q1.div(this.lead())); }
-  static gcd(a, b) { while (!b.isZero()) { [a, b] = [b, a.divmod(b).r]; } return a.monic(); }
-  evalQ(q) { let v = Q0; for (let i = this.c.length - 1; i >= 0; i--) v = v.mul(q).add(this.c[i]); return v; }
-  evalN(x) { let v = 0; for (let i = this.c.length - 1; i >= 0; i--) v = v * x + this.c[i].val(); return v; }
-  tex(p) {
-    if (this.isZero()) return '0';
-    let s = '';
-    for (let i = this.c.length - 1; i >= 0; i--) {
-      const a = this.c[i]; if (a.isZero()) continue;
-      const neg = a.isNeg(), ab = neg ? a.neg() : a;
-      const term = ((ab.isOne() && i > 0) ? '' : ab.tex()) + (i > 1 ? p + '^{' + i + '}' : i === 1 ? p : '');
-      s += s === '' ? (neg ? '-' : '') + term : (neg ? ' - ' : ' + ') + term;
-    }
-    return s;
-  }
-}
-let PNAME = null;
-// gebrochen-rationale Ausdrücke im Parameter, stets gekürzt
-class RF {
-  constructor(n, d) {
-    d = d || Poly.k(Q1);
-    if (d.isZero()) throw new Error('Division durch 0');
-    if (n.isZero()) { this.n = n; this.d = Poly.k(Q1); return; }
-    const g = Poly.gcd(n, d);
-    if (g.deg() > 0) { n = n.divmod(g).q; d = d.divmod(g).q; }
-    const l = Q1.div(d.lead());
-    this.n = n.scale(l); this.d = d.scale(l);
-  }
-  static q(q) { return new RF(Poly.k(q)); }
-  add(o) { return new RF(this.n.mul(o.d).add(o.n.mul(this.d)), this.d.mul(o.d)); }
-  sub(o) { return this.add(o.neg()); }
-  mul(o) { return new RF(this.n.mul(o.n), this.d.mul(o.d)); }
-  div(o) { if (o.isZero()) throw new Error('Division durch 0'); return new RF(this.n.mul(o.d), this.d.mul(o.n)); }
-  neg() { return new RF(this.n.neg(), this.d); }
-  isZero() { return this.n.isZero(); }
-  isOne() { return this.d.deg() === 0 && this.n.deg() === 0 && this.n.c[0].isOne(); }
-  isNeg() { return !this.isZero() && this.n.lead().isNeg(); }
-  mag() { return 1; }
-  tex() {
-    if (this.d.deg() === 0) return this.n.tex(PNAME);
-    if (this.isNeg()) return '-\\frac{' + this.n.neg().tex(PNAME) + '}{' + this.d.tex(PNAME) + '}';
-    return '\\frac{' + this.n.tex(PNAME) + '}{' + this.d.tex(PNAME) + '}';
-  }
-  coefTex() { return (this.d.deg() === 0 && this.n.terms() > 1) ? '\\left(' + this.tex() + '\\right)' : this.tex(); }
-  at(v) {
-    if (v.q) { const dv = this.d.evalQ(v.q); return dv.isZero() ? null : this.n.evalQ(v.q).div(dv); }
-    const dv = this.d.evalN(v.x); return Math.abs(dv) < 1e-12 ? null : new Fl(this.n.evalN(v.x) / dv);
-  }
-}
-const CONSTS = new Set(['pi', 'e', 'E', 'PI', 'Infinity', 'tau', 'phi', 'i', 'NaN']);
-function paramsIn(node) {
-  const s = new Set();
-  node.traverse((nd, path, parent) => { if (M.isSymbolNode(nd) && !(parent && M.isFunctionNode(parent) && path === 'fn') && !CONSTS.has(nd.name)) s.add(nd.name); });
-  return s;
-}
-function toRF(node, p) {
-  if (!paramsIn(node).has(p)) {
-    const v = num(node.compile().evaluate(copyScope()));
-    if (!isFinite(v)) throw new Error('kein gültiger Zahlenwert');
-    const r = rat(v, 1e6, 1e-13);
-    if (!r) throw new Error('Mit Parameter sind nur rationale Zahlen möglich (keine Wurzeln, kein π)');
-    return RF.q(new Q(r.p, r.q));
-  }
-  if (M.isParenthesisNode(node)) return toRF(node.content, p);
-  if (M.isSymbolNode(node)) return new RF(Poly.X());
-  if (M.isOperatorNode(node)) {
-    const a = node.args;
-    switch (node.fn) {
-      case 'add': return toRF(a[0], p).add(toRF(a[1], p));
-      case 'subtract': return toRF(a[0], p).sub(toRF(a[1], p));
-      case 'multiply': return toRF(a[0], p).mul(toRF(a[1], p));
-      case 'divide': return toRF(a[0], p).div(toRF(a[1], p));
-      case 'unaryMinus': return toRF(a[0], p).neg();
-      case 'unaryPlus': return toRF(a[0], p);
-      case 'pow': {
-        if (paramsIn(a[1]).has(p)) break;
-        const e = num(a[1].compile().evaluate(copyScope()));
-        if (!Number.isInteger(e) || Math.abs(e) > 20) break;
-        const b = toRF(a[0], p); let r = RF.q(Q1);
-        for (let i = 0; i < Math.abs(e); i++) r = r.mul(b);
-        return e < 0 ? RF.q(Q1).div(r) : r;
-      }
-    }
-  }
-  throw new Error('Der Parameter darf nur in Summen, Produkten, Quotienten und ganzzahligen Potenzen vorkommen');
-}
-// reelle Nullstellen eines Polynoms, rationale exakt
-function polyRoots(P) {
-  if (P.deg() < 1) return [];
-  let L = 1n; for (const c of P.c) L = L / bgcd(L, c.d) * c.d;
-  let B = P.c.map(c => c.n * (L / c.d)).reverse();
-  let g = 0n; for (const v of B) g = bgcd(g, v);
-  if (g > 1n) B = B.map(v => v / g);
-  const out = [];
-  if (B[B.length - 1] === 0n) { while (B.length > 1 && B[B.length - 1] === 0n) B.pop(); out.push({ q: new Q(0n) }); }
-  while (B.length > 1) {
-    if (B.length === 2) { out.push({ q: new Q(-B[1], B[0]) }); B = [B[0]]; break; }
-    const f = findRatRoot(B); if (!f) break;
-    out.push({ q: new Q(f.p, f.q) }); B = deflate(B, f.p, f.q);
-  }
-  if (B.length >= 3) {
-    const rs = B.length === 3 ? quadExact(Number(B[0]), Number(B[1]), Number(B[2])) : numericRoots(B.map(Number));
-    for (const r of rs) if (r.im === 0) out.push({ x: r.re, tex: r.tex });
-  }
-  const seen = [];
-  const vOf = r => r.q ? r.q.val() : r.x;
-  return out.filter(r => { const v = vOf(r); if (seen.some(s => Math.abs(s - v) < 1e-9)) return false; seen.push(v); return true; }).sort((a, b) => vOf(a) - vOf(b));
-}
-let lgsN = 3, lgsM = 3;
-let lgsCells = [['1', '1', '1', '1'], ['1', 'a', '1', '2'], ['1', '1', 'a', 'a']];
-function resizeLgs() {
-  lgsCells = Array.from({ length: lgsM }, (_, i) => {
-    const old = lgsCells[i];
-    return Array.from({ length: lgsN + 1 }, (_, j) => {
-      if (!old) return '0';
-      const oldN = old.length - 1;
-      if (j === lgsN) return old[oldN];
-      return j < oldN ? old[j] : '0';
-    });
-  });
-}
-function buildLgs() {
-  const g = $('#lgrid');
-  g.style.gridTemplateColumns = 'repeat(' + lgsN + ', minmax(56px,1fr)) auto minmax(56px,1fr)';
-  let h = '';
-  for (let j = 0; j < lgsN; j++) h += '<div class="hd">' + tex(xv(j)) + '</div>';
-  h += '<div></div><div class="hd">rechte Seite</div>';
-  lgsCells.forEach((row, i) => {
-    row.forEach((v, j) => {
-      if (j === lgsN) h += '<div class="eq">=</div>';
-      h += '<input id="lg' + i + '_' + j + '" data-i="' + i + '" data-j="' + j + '" value="' + esc(v) + '" aria-label="Zeile ' + (i + 1) + (j === lgsN ? ', rechte Seite' : ', Koeffizient von x' + (j + 1)) + '">';
-    });
-  });
-  g.innerHTML = h;
-}
-const xv = j => 'x_{' + (j + 1) + '}';
-function solveSystem(A0, n, skip) {
-  const A = A0.map(r => r.slice());
-  const rows = A.length, cols = n + 1; let r = 0, swaps = 0; const piv = [], pivVals = [];
-  for (let c = 0; c < n && r < rows; c++) {
-    if (skip && skip.includes(c)) continue;
-    let p = -1;
-    for (let i = r; i < rows; i++) if (!A[i][c].isZero() && (p < 0 || A[i][c].mag() > A[p][c].mag())) p = i;
-    if (p < 0) continue;
-    if (p !== r) { [A[r], A[p]] = [A[p], A[r]]; swaps++; }
-    const pv = A[r][c]; pivVals.push(pv); A[r] = A[r].map(x => x.div(pv));
-    for (let i = 0; i < rows; i++) if (i !== r && !A[i][c].isZero()) { const f = A[i][c]; A[i] = A[i].map((x, j) => x.sub(f.mul(A[r][j]))); }
-    piv.push(c); r++;
-  }
-  const res = { rank: r, pivVals, swaps, restVals: A.slice(r).map(row => row[cols - 1]) };
-  for (let i = r; i < rows; i++) if (!A[i][cols - 1].isZero()) return { ...res, type: 'none' };
-  if (r === n) return { ...res, type: 'unique', sol: piv.map((c, i) => [c, A[i][cols - 1]]).sort((a, b) => a[0] - b[0]) };
-  const letters = ['t', 's', 'r', 'u', 'v'].filter(x => x !== PNAME);
-  const free = []; for (let j = 0; j < n; j++) if (!piv.includes(j)) free.push(j);
-  const pn = {}; free.forEach((j, k) => pn[j] = letters[k]);
-  const items = [];
-  for (let j = 0; j < n; j++) {
-    let t;
-    if (free.includes(j)) t = pn[j];
-    else {
-      const i = piv.indexOf(j), c0 = A[i][cols - 1];
-      t = c0.isZero() ? '' : c0.tex();
-      for (const f of free) {
-        const co = A[i][f].neg(); if (co.isZero()) continue;
-        const neg = co.isNeg(), ab = neg ? co.neg() : co;
-        t += (t === '' ? (neg ? '-' : '') : (neg ? ' - ' : ' + ')) + (ab.isOne() ? '' : ab.coefTex()) + pn[f];
-      }
-      if (t === '') t = '0';
-    }
-    items.push([T(xv(j)), tex(t, true)]);
-  }
-  // Bewertung für die Wahl der freien Variablen: Brüche stark, Faktoren ungleich ±1 leicht bestrafen
-  const notInt = x => x instanceof Q ? x.d !== 1n : x instanceof Fl ? Math.abs(x.v - Math.round(x.v)) > 1e-9 : (x.d.deg() > 0 || x.n.c.some(q => q.d !== 1n));
-  let score = 0;
-  piv.forEach((c, i) => {
-    [A[i][cols - 1], ...free.map(f => A[i][f])].forEach((x, q) => {
-      if (x.isZero()) return;
-      if (notInt(x)) score += 10; else if (q > 0 && !(x.isOne() || x.neg().isOne())) score += 1;
-    });
-  });
-  return { ...res, type: 'inf', items, freeNames: free.map(j => pn[j]), freeCols: free, score };
-}
-// freie Variable(n) geschickt wählen: alle zulässigen Kombinationen probieren
-function chooseFree(A, n) {
-  const base = solveSystem(A, n);
-  if (base.type !== 'inf') return null;
-  const k = n - base.rank, combos = [];
-  const rec = (start, acc) => { if (acc.length === k) { combos.push(acc.slice()); return; } for (let j = start; j < n; j++) { acc.push(j); rec(j + 1, acc); acc.pop(); } };
-  rec(0, []);
-  let best = null;
-  for (const fr of combos) {
-    const sol = solveSystem(A, n, fr);
-    if (sol.rank !== base.rank || sol.type !== 'inf') continue;
-    const score = sol.score + fr.reduce((a, j) => a + 0.01 * (n - 1 - j), 0);
-    if (!best || score < best.score) best = { fr, score };
-  }
-  return best ? best.fr : null;
-}
-function valHtml(x) {
-  if (x instanceof Q) return tex(x.tex(), true) + (x.d !== 1n ? ' <span class="approx">≈ ' + esc(decFmt(x.val()).plain) + '</span>' : '');
-  if (x instanceof Fl) return V(x.isZero() ? 0 : x.v);
-  return tex(x.tex(), true);
-}
-function renderSolution(s) {
-  if (s.type === 'none') return resList([['Ergebnis', '<b>keine Lösung</b><span class="note">Das System ist widersprüchlich (Rang ' + s.rank + ', erweiterter Rang ' + (s.rank + 1) + ').</span>']], true);
-  if (s.type === 'unique') return '<p class="lede tight">Genau eine Lösung</p>' + resList(s.sol.map(([c, x]) => [T(xv(c)), valHtml(x)]), true);
-  return '<p class="lede tight">Unendlich viele Lösungen: Rang ' + s.rank + ', ' + s.freeNames.length + ' freie' + (s.freeNames.length > 1 ? '' : 'r') + ' Parameter (' + s.freeNames.join(', ') + ' ∈ ℝ). Gewählt: ' + s.freeCols.map((c, k) => tex(xv(c) + ' = ' + s.freeNames[k])).join(', ') + ', damit möglichst keine Brüche entstehen.</p>' + resList(s.items, true);
-}
-/* Gauß-Verfahren: Rechenweg bis zur Stufenform und Rückwärtseinsetzen */
-const ROM = ['I', 'II', 'III', 'IV', 'V'];
-const rom = i => '\\mathrm{' + ROM[i] + '}';
-const oneLike = x => x instanceof Q ? Q1 : x instanceof Fl ? new Fl(1) : RF.q(Q1);
-const isConst = x => !(x instanceof RF) || (x.n.deg() <= 0 && x.d.deg() === 0);
-function rowEqTex(r, n) {
-  let s = '';
-  for (let j = 0; j < n; j++) {
-    const a = r[j]; if (a.isZero()) continue;
-    const neg = a.isNeg(), ab = neg ? a.neg() : a, ct = ab.isOne() ? '' : ab.coefTex();
-    s += s === '' ? (neg ? '-' : '') + ct + xv(j) : (neg ? ' - ' : ' + ') + ct + xv(j);
-  }
-  return (s || '0') + ' = ' + r[n].tex();
-}
-// möglichst kleine Faktoren wie im Heft: 2·III − 3·I statt 4·III − 6·I
-function multipliers(pv, a) {
-  if (pv instanceof Q && a instanceof Q) {
-    if (pv.d === 1n && a.d === 1n) {
-      const g = bgcd(pv.n, a.n) || 1n; let p2 = pv.n / g, a2 = a.n / g;
-      if (p2 < 0n) { p2 = -p2; a2 = -a2; }
-      return [new Q(p2), new Q(a2)];
-    }
-    return [Q1, a.div(pv)];
-  }
-  if (pv instanceof Fl) return [new Fl(1), a.div(pv)];
-  if (pv instanceof RF && a instanceof RF && isConst(pv) && isConst(a)) {
-    const [m1, m2] = multipliers(pv.n.isZero() ? Q0 : pv.n.c[0], a.n.isZero() ? Q0 : a.n.c[0]);
-    return [RF.q(m1), RF.q(m2)];
-  }
-  if (pv instanceof RF && a instanceof RF && pv.d.deg() === 0 && a.d.deg() === 0) {
-    let pn = pv.n, an = a.n;
-    const g = Poly.gcd(pn, an);
-    if (g.deg() > 0) { pn = pn.divmod(g).q; an = an.divmod(g).q; }
-    let P = new RF(pn), Aa = new RF(an);
-    if (isConst(P) && P.isNeg()) { P = P.neg(); Aa = Aa.neg(); }
-    return [P, Aa];
-  }
-  return [pv, a];
-}
-function opLabel(pv, i, a, r) {
-  const neg = a.isNeg(), ab = neg ? a.neg() : a;
-  return (pv.isOne() ? '' : pv.coefTex() + '\\cdot ') + rom(i) + (neg ? ' + ' : ' - ') + (ab.isOne() ? '' : ab.coefTex() + '\\cdot ') + rom(r);
-}
-// Zeile durch gemeinsamen ganzzahligen Faktor teilen (nur exakte Zahlen)
-function scaleOps(A) {
-  const ops = A.map(() => ''); let any = false;
-  A.forEach((row, i) => {
-    if (!row.every(x => x instanceof Q && x.d === 1n)) return;
-    let g = 0n; for (const x of row) g = bgcd(g, x.n);
-    if (g > 1n) { ops[i] = rom(i) + ' : ' + g; A[i] = row.map(x => x.div(new Q(g))); any = true; }
-  });
-  return any ? ops : null;
-}
-function gaussSteps(A0, n, skip) {
-  let A = A0.map(r => r.slice());
-  const rows = A.length, stages = [], piv = [];
-  const pushScale = () => { const before = A.map(r => r.slice()), ops = scaleOps(A); if (ops) stages.push({ M: before, ops }); };
-  pushScale();
-  let r = 0;
-  for (let c = 0; c < n && r < rows; c++) {
-    if (skip && skip.includes(c)) continue;
-    let p = -1;
-    const cand = [];
-    for (let i = r; i < rows; i++) if (!A[i][c].isZero()) cand.push(i);
-    if (!cand.length) continue;
-    p = cand.find(i => A[i][c].isOne() || A[i][c].neg().isOne());
-    if (p === undefined) p = cand.find(i => isConst(A[i][c]));
-    if (p === undefined) p = cand[0];
-    if (p !== r) {
-      const ops = A.map(() => ''); ops[r] = rom(r) + ' \\leftrightarrow ' + rom(p);
-      stages.push({ M: A.map(x => x.slice()), ops });
-      [A[r], A[p]] = [A[p], A[r]];
-    }
-    const ops = A.map(() => ''), B = A.map(x => x.slice());
-    let any = false;
-    for (let i = r + 1; i < rows; i++) {
-      if (A[i][c].isZero()) continue;
-      const [pm, am] = multipliers(A[r][c], A[i][c]);
-      B[i] = A[i].map((x, j) => pm.mul(x).sub(am.mul(A[r][j])));
-      ops[i] = opLabel(pm, i, am, r);
-      any = true;
-    }
-    if (any) { stages.push({ M: A.map(x => x.slice()), ops }); A = B; pushScale(); }
-    piv.push(c); r++;
-  }
-  stages.push({ M: A.map(x => x.slice()), ops: null });
-  let html = '<div class="gt-wrap"><table class="gt"><thead><tr>' +
-    Array.from({ length: n }, (_, j) => '<th>' + tex(xv(j)) + '</th>').join('') + '<th class="rhs"></th><th class="op"></th></tr></thead><tbody>' +
-    stages.map((st, k) => st.M.map((row, i) => '<tr' + (i === 0 && k > 0 ? ' class="gt-new"' : '') + '>' +
-      row.slice(0, n).map(x => '<td>' + tex(x.tex()) + '</td>').join('') +
-      '<td class="rhs">' + tex(row[n].tex()) + '</td>' +
-      '<td class="op">' + (st.ops && st.ops[i] ? tex(st.ops[i]) : '') + '</td></tr>').join('')).join('') +
-    '</tbody></table></div>';
-  html += '<p class="lede tight">Stufenform erreicht' + (r < rows ? ' (Rang ' + r + ')' : '') + '.</p>';
-
-  // Rückwärtseinsetzen
-  for (let i = r; i < rows; i++) if (!A[i][n].isZero()) {
-    const v = A[i][n];
-    const msg = isConst(v) ? 'Widerspruch, also keine Lösung.' : 'Widerspruch, solange ' + tex(v.tex() + ' \\ne 0') + ' ist. Die Parameterwerte mit ' + tex(v.tex() + ' = 0') + ' werden unten einzeln untersucht.';
-    return html + '<div class="gs-back">' + tex(rom(i) + ':\\; ' + rowEqTex(A[i], n), true) + ' <span class="pen-r">' + msg + '</span></div>';
-  }
-  const any0 = A.flat().find(x => !x.isZero()) || A[0][0];
-  const Z = any0.sub(any0), O = oneLike(any0);
-  const free = []; for (let j = 0; j < n; j++) if (!piv.includes(j)) free.push(j);
-  const letters = ['t', 's', 'r', 'u', 'v'].filter(x => x !== PNAME);
-  const val = {};
-  const lines = [];
-  for (let i = r; i < rows; i++) lines.push(tex(rom(i) + ':\\; 0 = 0', true) + ' <span class="approx">wahre Aussage</span>');
-  free.forEach((j, k) => { const v = Array(free.length + 1).fill(Z); v[k + 1] = O; val[j] = v; lines.push(tex(xv(j) + ' = ' + letters[k] + '\\quad(' + letters[k] + ' \\in \\mathbb{R})', true)); });
-  const vecTex = v => {
-    let t = v[0].isZero() ? '' : v[0].tex();
-    free.forEach((_, k) => {
-      const co = v[k + 1]; if (co.isZero()) return;
-      const neg = co.isNeg(), ab = neg ? co.neg() : co;
-      t += (t === '' ? (neg ? '-' : '') : (neg ? ' - ' : ' + ')) + (ab.isOne() ? '' : ab.coefTex()) + letters[k];
-    });
-    return t || '0';
-  };
-  for (let k = r - 1; k >= 0; k--) {
-    const c = piv[k], row = A[k];
-    let acc = Array(free.length + 1).fill(Z); acc[0] = row[n];
-    for (let j = 0; j < n; j++) if (j !== c && !row[j].isZero() && val[j]) acc = acc.map((x, q) => x.sub(row[j].mul(val[j][q])));
-    val[c] = acc.map(x => x.div(row[c]));
-    lines.push(tex(rom(k) + ':\\; ' + rowEqTex(row, n) + '\\quad\\Rightarrow\\quad ' + xv(c) + ' = ' + vecTex(val[c]), true));
-  }
-  const parPiv = piv.some((c, k) => !isConst(A[k][c]));
-  return html + '<p class="lede tight">Rückwärtseinsetzen:</p><div class="gs-back">' + lines.map(l => '<div>' + l + '</div>').join('') + '</div>' + (parPiv ? '<p class="lede tight">Das gilt für alle Parameterwerte, für die kein Pivotelement 0 wird. Die Sonderfälle werden unten einzeln untersucht.</p>' : '');
-}
-function gaussBox(A, n, title, open, skip) {
-  return '<details class="gauss"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + gaussSteps(A, n, skip) + '</details>';
-}
-function calcLgs() {
-  const out = $('#lout'), prev = $('#lprev');
-  try {
-    const nodes = lgsCells.map((row, i) => row.map(s => {
-      const t = String(s).trim();
-      if (!t) throw new Error('Zeile ' + (i + 1) + ': Wert fehlt');
-      try { return M.parse(closeParens(preprocess(t))); } catch (e) { throw new Error('Zeile ' + (i + 1) + ': ' + germanError(e)); }
-    }));
-    const ps = new Set(); nodes.flat().forEach(nd => paramsIn(nd).forEach(x => ps.add(x)));
-    if (ps.size > 1) throw new Error('Bitte nur einen Parameter verwenden (gefunden: ' + [...ps].join(', ') + ')');
-    const sysTex = A => '\\begin{array}{r' + 'cr'.repeat(lgsN - 1) + 'cl}' + A.map(r => {
-      const op = [], tm = []; let first = true;
-      for (let j = 0; j < lgsN; j++) {
-        const a = r[j];
-        if (a.isZero()) { op.push(''); tm.push(''); continue; }
-        const neg = a.isNeg(), ab = neg ? a.neg() : a, t = (ab.isOne() ? '' : ab.coefTex()) + xv(j);
-        if (first) { op.push(''); tm.push((neg ? '-' : '') + t); first = false; }
-        else { op.push(neg ? '{}-{}' : '{}+{}'); tm.push(t); }
-      }
-      if (first) tm[lgsN - 1] = '0';
-      const cells = [tm[0]];
-      for (let j = 1; j < lgsN; j++) cells.push(op[j], tm[j]);
-      cells.push('{}={}', r[lgsN].tex());
-      return cells.join(' & ');
-    }).join(' \\\\[2pt] ') + '\\end{array}';
-    const m = lgsCells.length;
-    const kindNote = m > lgsN ? '<p class="lede tight">Überbestimmtes System: ' + m + ' Gleichungen für ' + lgsN + ' Unbekannte.</p>' : m < lgsN ? '<p class="lede tight">Unterbestimmtes System: ' + m + (m === 1 ? ' Gleichung' : ' Gleichungen') + ' für ' + lgsN + ' Unbekannte, es bleibt mindestens ein Parameter frei.</p>' : '';
-    if (ps.size === 0) {
-      PNAME = null;
-      const nums = nodes.map((row, i) => row.map(nd => {
-        let x; try { x = num(nd.compile().evaluate(copyScope())); } catch (e) { throw new Error('Zeile ' + (i + 1) + ': ' + germanError(e)); }
-        if (!isFinite(x)) throw new Error('Zeile ' + (i + 1) + ': kein gültiger Zahlenwert');
-        return x;
-      }));
-      const qs = nums.map(r => r.map(x => { const q = rat(x, 1e6, 1e-13); return q ? new Q(q.p, q.q) : null; }));
-      const A = qs.every(r => r.every(Boolean)) ? qs : nums.map(r => r.map(x => new Fl(x)));
-      prev.innerHTML = tex(sysTex(A), true) + kindNote;
-      const fr = chooseFree(A, lgsN);
-      out.innerHTML = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren)', true, fr) + '<h3 class="case">Ergebnis</h3>' + renderSolution(solveSystem(A, lgsN, fr));
-      return;
-    }
-    PNAME = [...ps][0];
-    const A = nodes.map((row, i) => row.map(nd => { try { return toRF(nd, PNAME); } catch (e) { throw new Error('Zeile ' + (i + 1) + ': ' + germanError(e)); } }));
-    prev.innerHTML = tex(sysTex(A), true) + kindNote;
-    const frG = chooseFree(A, lgsN);
-    const gen = solveSystem(A, lgsN, frG);
-    // kritische Parameterwerte: Nullstellen der Pivotelemente und der Nenner
-    const polys = gen.pivVals.map(x => x.n);
-    gen.restVals.forEach(x => polys.push(x.n));
-    A.flat().forEach(x => { if (x.d.deg() > 0) polys.push(x.d); });
-    const crit = [];
-    for (const P of polys) for (const r of polyRoots(P)) {
-      const v = r.q ? r.q.val() : r.x;
-      if (!crit.some(c => Math.abs((c.q ? c.q.val() : c.x) - v) < 1e-9)) crit.push(r);
-    }
-    crit.sort((a, b) => (a.q ? a.q.val() : a.x) - (b.q ? b.q.val() : b.x));
-    const ctex = r => r.q ? r.q.tex() : r.tex;
-    let html = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren, allgemein)', true, frG);
-    if (gen.rank === lgsN && lgsN === A.length) {
-      let det = gen.pivVals.reduce((a, b) => a.mul(b));
-      if (gen.swaps % 2) det = det.neg();
-      html += resList([['Determinante', tex('\\det A = ' + det.tex(), true)]], true);
-    }
-    const head = crit.length ? crit.map(r => PNAME + ' \\neq ' + ctex(r)).join(',\\; ') : PNAME + ' \\in \\mathbb{R}';
-    html += '<h3 class="case">Für ' + tex(head) + '</h3>' + renderSolution(gen);
-    for (const r of crit) {
-      html += '<h3 class="case">Für ' + tex(PNAME + ' = ' + ctex(r)) + (r.q ? '' : ' <span class="approx">≈ ' + esc(decFmt(r.x).plain) + '</span>') + '</h3>';
-      const Av = A.map(row => row.map(x => x.at(r)));
-      if (Av.some(row => row.some(x => x === null))) { html += '<p class="lede tight">Für diesen Wert ist das System nicht definiert (Division durch 0).</p>'; continue; }
-      const saved = PNAME, label = tex(saved + ' = ' + ctex(r)); PNAME = null;
-      const frV = chooseFree(Av, lgsN);
-      html += renderSolution(solveSystem(Av, lgsN, frV)) + gaussBox(Av, lgsN, 'Rechenweg für ' + label, false, frV);
-      PNAME = saved;
-    }
-    out.innerHTML = html;
-  } catch (e) { prev.innerHTML = ''; out.innerHTML = errBox(e); }
-}
-
-/* Numerischer Löser */
-function findRoots(f, a, b) {
-  const N = 4000, xs = [], ys = [];
-  const sf = x => { try { const y = f(x); return isFinite(y) ? y : NaN; } catch (e) { return NaN; } };
-  for (let i = 0; i <= N; i++) { const x = a + (b - a) * i / N; xs.push(x); ys.push(sf(x)); }
-  const roots = [];
-  const bis = (lo, hi, flo) => {
-    for (let k = 0; k < 200; k++) {
-      const mid = (lo + hi) / 2; if (mid === lo || mid === hi) break;
-      const fm = sf(mid); if (fm === 0) return mid; if (Number.isNaN(fm)) return null;
-      if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
-    }
-    return (lo + hi) / 2;
-  };
-  for (let i = 0; i <= N; i++) {
-    const y0 = ys[i];
-    if (y0 === 0) { roots.push(xs[i]); continue; }
-    if (i < N) {
-      const y1 = ys[i + 1];
-      if (isFinite(y0) && isFinite(y1) && y1 !== 0 && (y0 < 0) !== (y1 < 0)) {
-        const r = bis(xs[i], xs[i + 1], y0);
-        if (r !== null && Math.abs(sf(r)) <= Math.min(Math.abs(y0), Math.abs(y1))) roots.push(r);
-      }
-    }
-    if (i > 0 && i < N) {
-      const yl = ys[i - 1], yr = ys[i + 1];
-      if ([yl, y0, yr].every(isFinite) && Math.abs(y0) <= Math.abs(yl) && Math.abs(y0) <= Math.abs(yr) && (yl < 0) === (y0 < 0) && (yr < 0) === (y0 < 0)) {
-        let lo = xs[i - 1], hi = xs[i + 1];
-        const gr = (Math.sqrt(5) - 1) / 2;
-        for (let k = 0; k < 120; k++) { const c1 = hi - gr * (hi - lo), c2 = lo + gr * (hi - lo); if (Math.abs(sf(c1)) < Math.abs(sf(c2))) hi = c2; else lo = c1; }
-        const m = (lo + hi) / 2;
-        if (Math.abs(sf(m)) < 1e-10) roots.push(m);
-      }
-    }
-  }
-  roots.sort((p, q) => p - q);
-  const out = [];
-  for (const r of roots) { if (!out.length || Math.abs(r - out[out.length - 1]) > 1e-6 * Math.max(1, Math.abs(r))) out.push(r); }
-  return out;
-}
-function calcNum() {
-  const out = $('#nout');
-  try {
-    const s = $('#neq').value;
-    const parts = s.split('=');
-    if (parts.length > 2) throw new Error('Nur ein Gleichheitszeichen erlaubt');
-    const expr = parts.length === 2 ? '(' + closeParens(preprocess(parts[0])) + ')-(' + closeParens(preprocess(parts[1])) + ')' : closeParens(preprocess(parts[0]));
-    if (!parts[0].trim() || (parts.length === 2 && !parts[1].trim())) throw new Error('Gleichung ist unvollständig');
-    let code;
-    try { code = M.parse(expr).compile(); } catch (e) { throw new Error('Gleichung: ' + germanError(e)); }
-    const m = copyScope();
-    const f = t => { m.set('x', t); return num(code.evaluate(m)); };
-    try { f(0.1234); } catch (e) { const g = germanError(e); if (/Unbekannt|Syntax|Argument/.test(g)) throw new Error('Gleichung: ' + g); }
-    const a = evalNum($('#na').value, 'von'), b = evalNum($('#nb').value, 'bis');
-    if (!(b > a)) throw new Error('Die obere Intervallgrenze muss größer als die untere sein');
-    const roots = findRoots(f, a, b);
-    if (!roots.length) { out.innerHTML = '<p class="lede" style="margin-top:14px">Keine Lösung im Intervall [' + esc(decFmt(a).plain) + '; ' + esc(decFmt(b).plain) + '] gefunden.</p>'; return; }
-    const shown = roots.slice(0, 40);
-    out.innerHTML = '<h3 class="sub">' + roots.length + (roots.length === 1 ? ' Lösung' : ' Lösungen') + ' im Intervall</h3>' + resList(shown.map((r, i) => [esc('x' + subIdx(i + 1)), V(Math.abs(r) < 1e-14 ? 0 : r)]), true) + (roots.length > 40 ? '<p class="lede">Weitere Lösungen ausgeblendet. Intervall verkleinern.</p>' : '');
-  } catch (e) { out.innerHTML = errBox(e); }
-}
-
-/* Vektoren */
-const vecVals = { a: ['1', '2', '3'], b: ['4', '-1', '2'], c: ['0', '1', '1'] };
-function buildVec() {
-  let h = '<div></div>' + [0, 1, 2].map(j => '<div class="hd">' + tex(xv(j)) + '</div>').join('');
-  for (const k of ['a', 'b', 'c']) {
-    h += '<div class="lbl">' + tex('\\vec{' + k + '}') + '</div>';
-    for (let j = 0; j < 3; j++) h += '<input id="v' + k + j + '" data-v="' + k + '" data-j="' + j + '" value="' + esc(vecVals[k][j]) + '" aria-label="Vektor ' + k + ', Komponente ' + (j + 1) + '">';
-  }
-  $('#vgrid').innerHTML = h;
-}
-const vtex = v => tex('\\begin{pmatrix}' + v.map(x => TX(Math.abs(x) < 1e-13 ? 0 : x)).join(' \\\\ ') + '\\end{pmatrix}', true);
-function calcVec() {
-  const out = $('#vout');
-  try {
-    const get = k => vecVals[k].map((s, j) => evalNum(s, k + (j + 1), true));
-    const a = get('a'), b = get('b'), c0 = get('c');
-    if (a.some(x => x === null)) throw new Error('Vektor a ist unvollständig');
-    if (b.some(x => x === null)) throw new Error('Vektor b ist unvollständig');
-    const hasC = c0.every(x => x !== null);
-    const dot = (u, w) => u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
-    const cross = (u, w) => [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    const nrm = u => Math.sqrt(dot(u, u));
-    const clean = x => Math.abs(x) < 1e-12 ? 0 : x;
-    const ab = clean(dot(a, b)), axb = cross(a, b).map(clean), na = nrm(a), nb = nrm(b), nx = nrm(axb);
-    const unit = state.angle === 'DEG' ? '°' : '';
-    let ang = null;
-    if (na && nb) ang = fromRad(Math.acos(Math.max(-1, Math.min(1, ab / (na * nb)))));
-    const items = [
-      [T('\\vec a + \\vec b'), vtex(a.map((x, i) => x + b[i]))],
-      [T('\\vec a - \\vec b'), vtex(a.map((x, i) => x - b[i]))],
-      [T('\\vec a \\cdot \\vec b'), V(ab) + (ab === 0 ? '<span class="note yes">orthogonal</span>' : '')],
-      [T('\\vec a \\times \\vec b'), vtex(axb) + (nx === 0 ? '<span class="note yes">kollinear (parallel)</span>' : '')],
-      [T('|\\vec a|'), V(na)],
-      [T('|\\vec b|'), V(nb)],
-      [T('\\angle(\\vec a, \\vec b)'), ang === null ? '<span class="approx">nicht definiert (Nullvektor)</span>' : (() => { const w = clean(ang), ex = exactTex(w), dg = unit ? '^{\\circ}' : ''; return tex((ex ? ex + dg + ' \\approx ' : '') + decFmt(w).tex + dg, !!ex); })() + '<span class="note">im Winkelmaß ' + state.angle + '</span>'],
-      ['Fläche Parallelogramm', V(nx)],
-      ['Fläche Dreieck', V(nx / 2)]
-    ];
-    if (hasC) {
-      const sp = clean(dot(axb, c0));
-      items.push([T('(\\vec a \\times \\vec b)\\cdot \\vec c'), V(sp) + (sp === 0 ? '<span class="note yes">komplanar (linear abhängig)</span>' : '<span class="note">linear unabhängig</span>')]);
-      items.push(['Volumen Spat', V(Math.abs(sp))]);
-      items.push(['Volumen Pyramide (dreiseitig)', V(Math.abs(sp) / 6)]);
-    }
-    out.innerHTML = resList(items);
-  } catch (e) { out.innerHTML = errBox(e); }
-}
-
-/* Diagramme */
-const chartState = {};
-function niceStep(raw) {
-  if (!(raw > 0)) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
-}
-const fmtTick = (v, step) => { const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)); return v.toFixed(dec).replace('.', ','); };
-const chartW = el => Math.max(280, Math.round(el.clientWidth) || 640);
-function yGrid(m, W, ph, yMax, yStep) {
-  let g = '';
-  for (let v = 0; v <= yMax + yStep / 1e6; v += yStep) {
-    const y = m.t + ph - v / yMax * ph;
-    g += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y + '" y2="' + y + '"/><text class="tick" x="' + (m.l - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtTick(v, yStep) + '</text>';
-  }
-  return g;
-}
-function legendHtml(items) { return items.length < 2 ? '' : '<div class="legend">' + items.map(([sw, label]) => '<span><i style="' + sw + '"></i>' + label + '</span>').join('') + '</div>'; }
-function showTip(el, x, y, html) {
-  let tip = el.querySelector('.tip');
-  if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; el.appendChild(tip); }
-  tip.innerHTML = html; tip.hidden = false;
-  const w = el.clientWidth, tw = tip.offsetWidth;
-  tip.style.left = Math.min(w - tw / 2, Math.max(tw / 2, x)) + 'px';
-  tip.style.top = y + 'px';
-}
-function hideTip(el) { const t = el.querySelector('.tip'); if (t) t.hidden = true; }
-
-function drawBinom(d) {
-  const el = $('#bchart');
-  chartState.b = d;
-  if (!d || !d.pmf) { el.innerHTML = ''; return; }
-  const { nn, pmf, k, rej, PP } = d;
-  const W = chartW(el), H = 280, m = { l: 58, r: 14, t: 14, b: 40 };
-  let mx = 0; for (let i = 0; i <= nn; i++) if (pmf[i] > mx) mx = pmf[i];
-  const thr = mx * 1e-3; let a = 0, b = nn;
-  while (a < nn && pmf[a] < thr) a++;
-  while (b > 0 && pmf[b] < thr) b--;
-  const hasK = k !== null && k >= 0 && k <= nn;
-  if (hasK) { a = Math.min(a, k); b = Math.max(b, k); }
-  const hasA = rej && (rej.kL >= 0 || rej.kR <= nn);
-  if (rej) { if (rej.kL >= 0) a = Math.min(a, rej.kL); if (rej.kR <= nn) b = Math.max(b, rej.kR); }
-  a = Math.max(0, a - 1); b = Math.min(nn, b + 1);
-  const cnt = b - a + 1, pw = W - m.l - m.r, ph = H - m.t - m.b, bw = pw / cnt;
-  const gap = bw >= 8 ? 2 : bw >= 4 ? 1 : 0;
-  const yStep = niceStep(mx * 1.08 / 4), yMax = Math.ceil(mx * 1.08 / yStep) * yStep;
-  const Y = v => m.t + ph - v / yMax * ph, base = m.t + ph;
-  const inA = i => rej && (i <= rej.kL || i >= rej.kR);
-  let g = yGrid(m, W, ph, yMax, yStep);
-  for (let i = a; i <= b; i++) {
-    const x = m.l + (i - a) * bw + gap / 2, w = Math.max(0.6, bw - gap), y = Y(pmf[i]), h = base - y;
-    const cls = hasK && i === k ? 'bar-k' : inA(i) ? 'bar-a' : 'bar-0';
-    if (h > 0.3) { const r = Math.min(4, w / 2, h); g += '<path class="' + cls + '" d="M' + x + ',' + base + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + base + 'Z"/>'; }
-  }
-  g += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + base + '" y2="' + base + '"/>';
-  const xs = Math.max(1, niceStep(cnt / Math.max(4, Math.floor(pw / 56))));
-  for (let i = Math.ceil(a / xs) * xs; i <= b; i += xs) g += '<text class="tick" x="' + (m.l + (i - a + 0.5) * bw) + '" y="' + (base + 18) + '" text-anchor="middle">' + i + '</text>';
-  g += '<text class="tick" x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">k</text>';
-  g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
-  const leg = [['background:var(--c1)', 'übrige Werte']];
-  if (hasA) leg.unshift(['background:var(--c2)', 'Ablehnungsbereich ' + tex('A')]);
-  if (hasK) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
-  el.innerHTML = legendHtml(leg) + '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Histogramm der Binomialverteilung mit n = ' + nn + '">' + g + '</svg>';
-  const svg = el.querySelector('svg'), hit = el.querySelector('.hit');
-  let last = null;
-  hit.addEventListener('pointermove', e => {
-    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
-    const i = Math.min(b, Math.max(a, a + Math.floor((px - m.l) / bw)));
-    if (i === last) return; last = i;
-    svg.querySelectorAll('.hov').forEach(n => n.remove());
-    const hx = m.l + (i - a) * bw;
-    svg.insertAdjacentHTML('beforeend', '<rect class="hov" x="' + hx + '" y="' + m.t + '" width="' + bw + '" height="' + ph + '"/>');
-    const off = svg.getBoundingClientRect().top - el.getBoundingClientRect().top;
-    showTip(el, (hx + bw / 2) * r.width / W, off + (Y(pmf[i]) - 6) * r.height / H, tex(PP + '(X = ' + i + ') \\approx ' + dT(pmf[i])) + (inA(i) ? '<span class="note">im Ablehnungsbereich</span>' : ''));
-  });
-  hit.addEventListener('pointerleave', () => { last = null; svg.querySelectorAll('.hov').forEach(n => n.remove()); hideTip(el); });
-}
-
-function drawNorm(d) {
-  const el = $('#nchart');
-  chartState.n = d;
-  if (!d) { el.innerHTML = ''; return; }
-  const { mu, sg, lo, hi, x } = d;
-  const W = chartW(el), H = 280, m = { l: 58, r: 14, t: 14, b: 40 };
-  const x0 = mu - 4 * sg, x1 = mu + 4 * sg;
-  const f = t => Math.exp(-(((t - mu) / sg) ** 2) / 2) / (sg * Math.sqrt(2 * Math.PI));
-  const pw = W - m.l - m.r, ph = H - m.t - m.b, base = m.t + ph;
-  const top = f(mu) * 1.1, yStep = niceStep(top / 4), yMax = Math.ceil(top / yStep) * yStep;
-  const X = t => m.l + (t - x0) / (x1 - x0) * pw, Y = v => m.t + ph - v / yMax * ph;
-  let g = yGrid(m, W, ph, yMax, yStep);
-  const a = Math.max(lo, x0), b = Math.min(hi, x1);
-  if (b > a) {
-    let p = 'M' + X(a) + ',' + base;
-    for (let i = 0; i <= 120; i++) { const t = a + (b - a) * i / 120; p += 'L' + X(t) + ',' + Y(f(t)); }
-    g += '<path class="area" d="' + p + 'L' + X(b) + ',' + base + 'Z"/>';
-  }
-  let c = '';
-  for (let i = 0; i <= 240; i++) { const t = x0 + (x1 - x0) * i / 240; c += (i ? 'L' : 'M') + X(t) + ',' + Y(f(t)); }
-  g += '<path class="curve" d="' + c + '"/>';
-  g += '<line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + base + '" y2="' + base + '"/>';
-  const lab = ['μ−3σ', 'μ−2σ', 'μ−σ', 'μ', 'μ+σ', 'μ+2σ', 'μ+3σ'];
-  for (let j = -3; j <= 3; j++) {
-    const t = mu + j * sg;
-    g += '<text class="tick" x="' + X(t) + '" y="' + (base + 18) + '" text-anchor="middle">' + esc(decFmt(t).plain) + '</text>';
-    if (pw > 420) g += '<text class="tick sub" x="' + X(t) + '" y="' + (base + 34) + '" text-anchor="middle">' + lab[j + 3] + '</text>';
-  }
-  if (x !== null && x >= x0 && x <= x1) g += '<line class="mark" x1="' + X(x) + '" x2="' + X(x) + '" y1="' + base + '" y2="' + Y(f(x)) + '"/><circle class="dot" cx="' + X(x) + '" cy="' + Y(f(x)) + '" r="4"/>';
-  g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + base + '" visibility="hidden"/><circle class="xdot" r="4" visibility="hidden"/>';
-  g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
-  const bt = v => v === -Infinity ? '-\\infty' : v === Infinity ? '\\infty' : dT(v);
-  const leg = [['background:var(--c1);height:3px;border-radius:2px;vertical-align:4px', 'Dichte ' + tex('\\varphi_{\\mu;\\sigma}')]];
-  if (b > a) leg.push(['background:var(--c2);opacity:.45', tex('P(' + bt(lo) + ' \\le X \\le ' + bt(hi) + ')')]);
-  if (x !== null) leg.push(['background:var(--c3)', 'Stelle ' + tex('x = ' + dT(x))]);
-  el.innerHTML = legendHtml(leg) + '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Dichtefunktion der Normalverteilung">' + g + '</svg>';
-  const svg = el.querySelector('svg'), hit = el.querySelector('.hit'), xh = el.querySelector('.xh'), xd = el.querySelector('.xdot');
-  hit.addEventListener('pointermove', e => {
-    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
-    const t = Number((x0 + (px - m.l) / pw * (x1 - x0)).toPrecision(4)), y = Y(f(t));
-    xh.setAttribute('x1', X(t)); xh.setAttribute('x2', X(t)); xh.setAttribute('visibility', 'visible');
-    xd.setAttribute('cx', X(t)); xd.setAttribute('cy', y); xd.setAttribute('visibility', 'visible');
-    const off = r.top - el.getBoundingClientRect().top;
-    showTip(el, X(t) * r.width / W, off + (y - 8) * r.height / H, tex('\\varphi(' + dT(t) + ') \\approx ' + dT(f(t))) + '<span class="note">' + tex('P(X \\le ' + dT(t) + ') \\approx ' + dT(Phi((t - mu) / sg))) + '</span>');
-  });
-  hit.addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); hideTip(el); });
-}
-if (typeof ResizeObserver !== 'undefined') {
-  const ro = new ResizeObserver(entries => {
-    for (const en of entries) {
-      const id = en.target.id, w = Math.round(en.contentRect.width);
-      if (!w || en.target.dataset.w === String(w)) continue;
-      en.target.dataset.w = w;
-      if (id === 'bchart' && chartState.b) drawBinom(chartState.b);
-      if (id === 'nchart' && chartState.n) drawNorm(chartState.n);
-      if (id === 'pchart' && chartState.p) drawPoly(chartState.p);
-    }
-  });
-  ro.observe($('#bchart')); ro.observe($('#nchart')); ro.observe($('#pchart'));
-}
-
-/* Graphen von f, f', f'', f''' */
-const pDeriv = c => c.length <= 1 ? [0] : c.slice(0, -1).map((a, i) => a * (c.length - 1 - i));
-const pEval = (c, x) => c.reduce((v, a) => v * x + a, 0);
-const realRoots = c => {
-  let d = c.slice(); while (d.length > 1 && d[0] === 0) d.shift();
-  if (d.length < 2) return [];
-  if (d.length === 2) return [-d[1] / d[0]];
-  return numericRoots(d).filter(r => r.im === 0).map(r => r.re);
-};
-function drawPoly(c) {
-  const el = $('#pchart');
-  chartState.p = c;
-  if (!c) { el.innerHTML = ''; return; }
-  const fs = [c]; for (let i = 0; i < 3; i++) fs.push(pDeriv(fs[i]));
-  // x-Bereich: alle Nullstellen von f, f', f'', f''' plus Rand
-  const pts = fs.flatMap(realRoots).filter(isFinite);
-  let x0, x1;
-  if (pts.length) { x0 = Math.min(...pts); x1 = Math.max(...pts); const pad = Math.max(1, (x1 - x0) * 0.25); x0 -= pad; x1 += pad; }
-  else { x0 = -5; x1 = 5; }
-  if (x1 - x0 < 4) { const mid = (x0 + x1) / 2; x0 = mid - 2; x1 = mid + 2; }
-  const N = 400, xs = Array.from({ length: N + 1 }, (_, i) => x0 + (x1 - x0) * i / N);
-  const vals = fs.map(f => xs.map(x => pEval(f, x)));
-  let y0 = Math.min(0, ...vals.flat()), y1 = Math.max(0, ...vals.flat());
-  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
-  const yp = (y1 - y0) * 0.06; y0 -= yp; y1 += yp;
-  const W = chartW(el), H = Math.round(Math.min(420, Math.max(280, W * 0.55))), m = { l: 50, r: 14, t: 12, b: 34 };
-  const pw = W - m.l - m.r, ph = H - m.t - m.b;
-  const X = x => m.l + (x - x0) / (x1 - x0) * pw, Y = y => m.t + (y1 - y) / (y1 - y0) * ph;
-  const xStep = niceStep((x1 - x0) / Math.max(4, Math.floor(pw / 70))), yStep = niceStep((y1 - y0) / Math.max(3, Math.floor(ph / 50)));
-  const fmt = (v, st) => fmtTick(Math.abs(v) < st / 1e6 ? 0 : v, st).replace('-', '−');
-  let g = '<defs><clipPath id="pclip"><rect x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>';
-  const yAxisX = x0 <= 0 && x1 >= 0 ? X(0) : m.l, xAxisY = y0 <= 0 && y1 >= 0 ? Y(0) : m.t + ph;
-  for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1; v += xStep) {
-    g += '<line class="grid" x1="' + X(v) + '" x2="' + X(v) + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-    if (Math.abs(v) > xStep / 1e6) g += '<text class="tick" x="' + X(v) + '" y="' + Math.min(m.t + ph + 16, xAxisY + 16) + '" text-anchor="middle">' + fmt(v, xStep) + '</text>';
-  }
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
-    g += '<line class="grid" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
-    if (Math.abs(v) > yStep / 1e6) g += '<text class="tick" x="' + Math.max(m.l - 6, yAxisX - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fmt(v, yStep) + '</text>';
-  }
-  g += '<line class="axis0" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + xAxisY + '" y2="' + xAxisY + '"/>';
-  g += '<line class="axis0" x1="' + yAxisX + '" x2="' + yAxisX + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-  g += '<text class="tick" x="' + (m.l + pw - 2) + '" y="' + (xAxisY - 6) + '" text-anchor="end">x</text>';
-  g += '<g clip-path="url(#pclip)">';
-  for (let k = 3; k >= 0; k--) g += '<path class="fn fn' + k + '" d="' + vals[k].map((v, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1)).join('') + '"/>';
-  g += '</g>';
-  g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
-  for (let k = 0; k < 4; k++) g += '<circle class="pdot fd' + k + '" r="4" visibility="hidden"/>';
-  g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
-  const names = ['f(x)', "f'(x)", "f''(x)", "f'''(x)"];
-  const leg = fs.map((f, k) => '<span><i class="ln ln' + k + '"></i>' + tex(names[k] + ' = ' + polyTex(f).replace(/ = 0$/, '')) + '</span>').join('');
-  el.innerHTML = '<div class="legend fnleg">' + leg + '</div><svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Graphen von f und den ersten drei Ableitungen">' + g + '</svg>';
-  const svg = el.querySelector('svg'), hit = el.querySelector('.hit'), xh = el.querySelector('.xh'), dots = [0, 1, 2, 3].map(k => el.querySelector('.fd' + k));
-  hit.addEventListener('pointermove', e => {
-    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
-    const x = Number((x0 + (px - m.l) / pw * (x1 - x0)).toPrecision(3));
-    xh.setAttribute('x1', X(x)); xh.setAttribute('x2', X(x)); xh.setAttribute('visibility', 'visible');
-    const ys = fs.map(f => pEval(f, x));
-    ys.forEach((y, k) => { const vis = y >= y0 && y <= y1; dots[k].setAttribute('cx', X(x)); dots[k].setAttribute('cy', Y(y)); dots[k].setAttribute('visibility', vis ? 'visible' : 'hidden'); });
-    const off = r.top - el.getBoundingClientRect().top;
-    const txt = tex('x = ' + dT(x)) + ys.map((y, k) => '<span class="note"><i class="ln ln' + k + '"></i>' + tex(names[k].replace('(x)', '') + '(' + dT(x) + ') \\approx ' + dT(Number(y.toPrecision(6)))) + '</span>').join('');
-    showTip(el, X(x) * r.width / W, off + (m.t + 8) * r.height / H + 110, txt);
-  });
-  hit.addEventListener('pointerleave', () => { xh.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); hideTip(el); });
-}
-
-/* Kurvendiskussion */
-function kdRoots(coef) {
-  let d = coef.slice(); while (d.length > 1 && d[0] === 0) d.shift();
-  if (d.length < 2) return [];
-  const r = polySolve(d);
-  if (r.all) return [];
-  const out = [];
-  for (const z of r.roots.filter(z => z.im === 0)) {
-    if (!out.some(o => Math.abs(o.re - z.re) < 1e-7 * Math.max(1, Math.abs(z.re)))) out.push(z);
-  }
-  return out.sort((a, b) => a.re - b.re);
-}
-function exactAt(c, z) {
-  if (!z.q && !z.surd) return null;
-  const qs = c.map(v => { const r = rat(v, 1e6, 1e-13); return r ? new Q(r.p, r.q) : null; });
-  if (qs.some(x => !x)) return null;
-  let xa, xb = Q0, m = 1;
-  if (z.q) xa = new Q(z.q[0], z.q[1]);
-  else { const [A, B, mm, L] = z.surd; xa = new Q(A, L); xb = new Q(B, L); m = mm; }
-  const Mq = new Q(m);
-  let u = Q0, v = Q0;
-  for (const a of qs) { const nu = u.mul(xa).add(v.mul(xb).mul(Mq)).add(a), nv = u.mul(xb).add(v.mul(xa)); u = nu; v = nv; }
-  if (v.isZero()) return u.tex();
-  const L = u.d * v.d / bgcd(u.d, v.d);
-  let A = u.n * (L / u.d), B = v.n * (L / v.d), D = L;
-  const g = bgcd(bgcd(A, B), D) || 1n; A /= g; B /= g; D /= g;
-  if (u.isZero()) return comboTex(0, Number(B), m, Number(D));
-  return comboTex(Number(A), Number(B), m, Number(D));
-}
-function kurvendiskussion(c) {
-  const fs = [c]; for (let i = 0; i < 4; i++) fs.push(pDeriv(fs[i]));
-  const f = (k, x) => pEval(fs[k], x);
-  const scale = Math.max(1, ...c.map(Math.abs));
-  const isZero = (v, x) => Math.abs(v) < 1e-9 * scale * Math.max(1, Math.abs(x) ** 4);
-  const clean = v => Math.abs(v) < 1e-12 * scale ? 0 : v;
-  const yT = y => TX(clean(y));
-  const pt = (name, z, y, ytex) => {
-    const xt = z.tex || TX(z.re), yy = ytex || yT(y);
-    let h = tex(name + '\\left(' + xt + '\\;\\middle|\\;{' + yy + '}\\right)', true);
-    const xd = decFmt(clean(z.re)), yd = decFmt(clean(y));
-    if (xt !== xd.tex || yy !== yd.tex) h += ' <span class="approx">≈ (' + esc(xd.plain) + ' | ' + esc(yd.plain) + ')</span>';
-    return h;
-  };
-  const firstNonzero = (x, from) => { for (let k = from; k <= 4; k++) { const v = f(k, x); if (!isZero(v, x)) return { k, v }; } return null; };
-  const primes = ["f", "f'", "f''", "f'''", "f^{(4)}"];
-  let html = '';
-
-  // Achsenschnittpunkte
-  const ax = [];
-  const nul = kdRoots(c);
-  if (nul.length) nul.forEach((z, i) => ax.push(['Nullstelle', pt('N_{' + (i + 1) + '}', z, 0)]));
-  else ax.push(['x-Achse', 'keine Schnittpunkte']);
-  ax.push(['y-Achsenabschnitt', pt('S_y', { re: 0, tex: '0' }, c[c.length - 1])]);
-  html += '<h3 class="sub">Schnittpunkte mit den Achsen</h3>' + resList(ax);
-
-  // Extrema und Sattelpunkte
-  const ex = [];
-  let nH = 0, nT = 0, nS = 0;
-  const hochs = [], tiefs = [];
-  for (const z of kdRoots(fs[1])) {
-    const x = z.re, y = f(0, x), t = firstNonzero(x, 2);
-    if (!t) continue;
-    const at = primes[t.k] + '(' + (z.tex || TX(x)) + ')';
-    if (t.k % 2 === 0) {
-      const hoch = t.v < 0, name = hoch ? 'H_{' + (++nH) + '}' : 'T_{' + (++nT) + '}';
-      (hoch ? hochs : tiefs).push({ y, ytex: exactAt(c, z) || yT(y), name });
-      ex.push([hoch ? 'Hochpunkt' : 'Tiefpunkt', pt(name, z, y, exactAt(c, z)) + '<span class="note">' + tex(at + ' = ' + (exactAt(fs[t.k], z) || yT(t.v)) + (hoch ? ' < 0' : ' > 0')) + '</span>']);
-    } else {
-      ex.push(['Sattelpunkt', pt('S_{' + (++nS) + '}', z, y, exactAt(c, z)) + '<span class="note">' + tex("f''(" + (z.tex || TX(x)) + ") = 0") + ' und ' + tex(at + ' \\ne 0') + ': kein Extremum</span>']);
-    }
-  }
-  html += '<h3 class="sub">Lokale Extrema</h3>' + (ex.length ? resList(ex) : '<p class="lede tight">keine lokalen Extrema</p>');
-
-  // Wendepunkte
-  const wp = [];
-  let nW = 0;
-  for (const z of kdRoots(fs[2])) {
-    const x = z.re, t = firstNonzero(x, 3);
-    if (!t || t.k % 2 === 0) continue;
-    const sattel = isZero(f(1, x), x);
-    wp.push([sattel ? 'Wendepunkt (Sattelpunkt)' : 'Wendepunkt', pt('W_{' + (++nW) + '}', z, f(0, x), exactAt(c, z)) + '<span class="note">' + tex(primes[t.k] + '(' + (z.tex || TX(x)) + ') = ' + (exactAt(fs[t.k], z) || yT(t.v)) + ' \\ne 0') + (sattel ? ', zusätzlich ' + tex("f'(x) = 0") : '') + '</span>']);
-  }
-  html += '<h3 class="sub">Wendepunkte</h3>' + (wp.length ? resList(wp) : '<p class="lede tight">keine Wendepunkte</p>');
-
-  // Symmetrie
-  const n = c.length - 1;
-  const odd = c.some((a, i) => (n - i) % 2 === 1 && a !== 0), even = c.some((a, i) => (n - i) % 2 === 0 && a !== 0);
-  const sy = [];
-  sy.push(['zur y-Achse', !odd
-    ? '<span class="yes">achsensymmetrisch</span><span class="note">Nur gerade Exponenten, also ' + tex('f(-x) = f(x)') + '.</span>'
-    : 'nicht achsensymmetrisch<span class="note">Es kommen ungerade Exponenten vor, also ' + tex('f(-x) \\ne f(x)') + '.</span>']);
-  sy.push(['zum Ursprung', !even
-    ? '<span class="yes">punktsymmetrisch</span><span class="note">Nur ungerade Exponenten, also ' + tex('f(-x) = -f(x)') + '.</span>'
-    : 'nicht punktsymmetrisch<span class="note">Es kommen gerade Exponenten vor' + ', also ' + tex('f(-x) \\ne -f(x)') + '.</span>']);
-  if (odd && even) {
-    const x0 = clean(-c[1] / (n * c[0])), y0 = f(0, x0);
-    const ts = [0.37, 1.3, 2.9];
-    const axial = ts.every(t => Math.abs(f(0, x0 + t) - f(0, x0 - t)) < 1e-9 * (scale + Math.abs(f(0, x0 + t))));
-    const point = ts.every(t => Math.abs(f(0, x0 + t) + f(0, x0 - t) - 2 * y0) < 1e-9 * (scale + Math.abs(f(0, x0 + t))));
-    if (axial) sy.push(['allgemein', '<span class="yes">achsensymmetrisch</span> zur Geraden ' + tex('x = ' + TX(x0)) + '<span class="note">' + tex('f(' + TX(x0) + ' + h) = f(' + TX(x0) + ' - h)') + '</span>']);
-    else if (point) sy.push(['allgemein', '<span class="yes">punktsymmetrisch</span> zum Punkt ' + tex('\\left(' + TX(x0) + '\\;\\middle|\\;{' + yT(y0) + '}\\right)', true) + '<span class="note">' + (n === 3 ? 'Jede kubische Funktion ist punktsymmetrisch zu ihrem Wendepunkt.' : tex('f(x_0 + h) + f(x_0 - h) = 2f(x_0)')) + '</span>']);
-  }
-  html += '<h3 class="sub">Symmetrie</h3>' + resList(sy);
-
-  // Definitionsbereich, Wertebereich, Verhalten im Unendlichen (stehen am Anfang)
-  const lead = c[0], inf = v => v > 0 ? '\\infty' : '-\\infty';
-  let wTex = null, wNote = '';
-  if (n % 2 === 1) { wTex = 'W = \\mathbb{R}'; wNote = 'Ungerader Grad: Der Graph verläuft von ' + tex(inf(-lead)) + ' nach ' + tex(inf(lead)) + ' und nimmt jeden Wert an.'; }
-  else {
-    const pool = lead > 0 ? tiefs : hochs;
-    let best = null;
-    for (const e of pool) if (!best || (lead > 0 ? e.y < best.y : e.y > best.y)) best = e;
-    if (best) {
-      wTex = lead > 0 ? 'W = \\left[' + best.ytex + ';\\, \\infty\\right[' : 'W = \\left]-\\infty;\\, ' + best.ytex + '\\right]';
-      wNote = 'Gerader Grad mit ' + (lead > 0 ? 'positivem' : 'negativem') + ' Leitkoeffizienten: globales ' + (lead > 0 ? 'Minimum' : 'Maximum') + ' im ' + (lead > 0 ? 'Tiefpunkt ' : 'Hochpunkt ') + tex(best.name) + '.';
-    }
-  }
-  const sp = '<span class="sp10"></span>';
-  const top = '<h3 class="sub">Definitionsbereich</h3><div class="kd-line">' + tex('D = \\mathbb{R}', true) + '</div>' +
-    '<h3 class="sub">Wertebereich</h3><div class="kd-line">' + (wTex ? tex(wTex, true) : 'nicht bestimmbar') + (wNote ? '<span class="note">' + wNote + '</span>' : '') + '</div>' +
-    '<h3 class="sub">Verhalten im Unendlichen</h3>' +
-    '<div class="kd-line">für ' + tex('x \\rightarrow \\infty') + ':' + sp + tex('f(x) \\rightarrow ' + inf(lead)) + '</div>' +
-    '<div class="kd-line">für ' + tex('x \\rightarrow -\\infty') + ':' + sp + tex('f(x) \\rightarrow ' + inf(n % 2 ? -lead : lead)) + '</div>';
-  return top + html;
-}
-
-/* Binomialverteilung und Hypothesentest */
-const dP = x => (Math.round(x * 1e4) / 1e4).toFixed(4).replace('.', '{,}');
-const dT = x => decFmt(x).tex;
-const m = t => tex(String(t));
-const AH = '\\widehat{\\alpha}';
-const setTex = (a, b) => a === b ? '\\{' + a + '\\}' : b === a + 1 ? '\\{' + a + ', ' + b + '\\}' : '\\{' + a + ', \\dots, ' + b + '\\}';
-function calcBinom() {
-  const out = $('#bout'), hout = $('#hout');
-  let nn, p, pmf, cum, suf, PP, kSel = null, rej = null;
-  try {
-    nn = evalNum($('#bn').value, 'n'); p = evalNum($('#bp').value, 'p');
-    checkBinom(nn, p);
-    PP = 'P^{' + nn + '}_{' + dT(p) + '}';
-    pmf = new Float64Array(nn + 1);
-    for (let i = 0; i <= nn; i++) pmf[i] = binomPmf(nn, p, i);
-    cum = new Float64Array(nn + 1); suf = new Float64Array(nn + 2);
-    let s = 0; for (let i = 0; i <= nn; i++) { s += pmf[i]; cum[i] = Math.min(1, s); }
-    s = 0; for (let i = nn; i >= 0; i--) { s += pmf[i]; suf[i] = Math.min(1, s); }
-    const k = evalNum($('#bk').value, 'k', true);
-    const items = [];
-    if (k !== null) {
-      if (!Number.isInteger(k)) throw new Error('k muss eine ganze Zahl sein');
-      kSel = k;
-      items.push([m(PP + '(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
-      items.push([m(PP + '(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
-    }
-    items.push([m('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(Math.sqrt(nn * p * (1 - p)))]);
-    out.innerHTML = resList(items);
-  } catch (e) { out.innerHTML = errBox(e); hout.innerHTML = ''; drawBinom(null); return; }
-
-  try {
-    const al = evalNum($('#balpha').value, 'Signifikanzniveau');
-    if (!(al > 0 && al < 1)) throw new Error('Das Signifikanzniveau muss zwischen 0 und 1 liegen');
-    const type = $('#btest').value;
-    const pT = dT(p);
-    const pEx = exactTex(p);
-    const pH = /\//.test($('#bp').value) && pEx ? pEx.replace('\\frac', '\\tfrac') : pT;
-    const pct = (x, d) => String(Math.round(x * 100 * 10 ** d) / 10 ** d).replace('.', '{,}') + '\\,\\%';
-    const r3 = x => {
-      if (x > 0 && x < 1e-4) return dT(Number(x.toPrecision(2)));
-      let s = x < 0.01 ? x.toPrecision(2) : x.toFixed(3);
-      if (s.includes('.')) s = s.replace(/\.?0+$/, '');
-      return s.replace('.', '{,}');
-    };
-    const cumAt = i => i < 0 ? 0 : cum[Math.min(i, nn)];
-    const H0 = { left: 'p \\ge ', right: 'p \\le ', both: 'p = ' }[type] + pH;
-    const H1 = { left: 'p < ', right: 'p > ', both: 'p \\ne ' }[type] + pH;
-    const aL = type === 'both' ? al / 2 : al;
-    let kL = -1, kR = nn + 1;
-    if (type !== 'right') for (let i = 0; i <= nn; i++) { if (cum[i] <= aL) kL = i; else break; }
-    if (type !== 'left') for (let i = nn; i >= 0; i--) { if (suf[i] <= aL) kR = i; else break; }
-    const hasL = kL >= 0, hasR = kR <= nn;
-    rej = { kL: hasL ? kL : -1, kR: hasR ? kR : nn + 1 };
-
-    const title = { left: 'Linksseitiger Test', right: 'Rechtsseitiger Test', both: 'Beidseitiger Test' }[type];
-    let html = '<h3 class="sub">' + title + '</h3>';
-    html += '<div class="ht-head"><div>' + m('n = ' + nn) + '</div><div>' + m('H_0\\colon\\ ' + H0) + '</div><div>' + m('X') + ' … Anzahl der Treffer</div><div>' + m(AH + ' = ' + pct(al, 2)) + '</div></div>';
-    html += '<p class="pen-r ht-line">Gilt ' + m('H_0') + ', dann ist ' + m('X') + ' ' + m('B_{' + nn + ';\\,' + pT + '}') + '-verteilt.</p>';
-
-    const G = t => '\\htmlClass{pen-g}{' + t + '}';
-    const bound = dT(aL), bound2 = dT(Number((1 - aL).toPrecision(12)));
-    const gL = type === 'both' ? 'g_1' : 'g', gR = type === 'both' ? 'g_2' : 'g';
-    const col = (rows, result) => '<div class="ht-col">' + tex('\\begin{aligned}' + rows + '\\end{aligned}', true) + '<div class="ht-g">' + tex(result, true) + '</div></div>';
-    const cols = [];
-    if (type !== 'right') {
-      let r = PP + '(X \\le ' + gL + ') &\\le ' + bound + ' \\\\[6pt] ';
-      let res;
-      if (hasL) {
-        r += G(PP + '(X \\le ' + kL + ')') + ' &' + G('{}\\approx ' + r3(cum[kL]));
-        if (kL + 1 <= nn) r += ' \\\\ ' + G(PP + '(X \\le ' + (kL + 1) + ')') + ' &' + G('{}\\approx ' + r3(cum[kL + 1]));
-        res = gL + ' = ' + kL;
-      } else {
-        r += G(PP + '(X \\le 0)') + ' &' + G('{}\\approx ' + r3(cum[0]));
-        res = '\\text{Es gibt kein } ' + gL + '.';
-      }
-      cols.push(col(r, res));
-    }
-    if (type !== 'left') {
-      let r = '& ' + PP + '(X \\ge ' + gR + ') \\le ' + bound + ' \\\\ \\Leftrightarrow\\ & ' + PP + '(X \\le ' + gR + ' - 1) \\ge ' + bound2 + ' \\\\[6pt] ';
-      let res;
-      if (hasR) {
-        const lines = [];
-        if (kR - 2 >= 0) lines.push('& ' + G(PP + '(X \\le ' + (kR - 2) + ') \\approx ' + r3(cumAt(kR - 2))));
-        lines.push('& ' + G(PP + '(X \\le ' + (kR - 1) + ') \\approx ' + r3(cumAt(kR - 1))));
-        r += lines.join(' \\\\ ');
-        res = gR + ' - 1 = ' + (kR - 1) + ' \\;\\Leftrightarrow\\; ' + gR + ' = ' + kR;
-      } else {
-        r += '& ' + G(PP + '(X \\le ' + (nn - 1) + ') \\approx ' + r3(cumAt(nn - 1)));
-        res = '\\text{Es gibt kein } ' + gR + '.';
-      }
-      cols.push(col(r, res));
-    }
-    html += '<div class="ht-cols' + (cols.length > 1 ? '' : ' single') + '">' + cols.join('<div class="vr" aria-hidden="true"></div>') + '</div>';
-
-    if (!hasL && !hasR) {
-      html += '<p class="lede tight">Es gibt keinen Ablehnungsbereich: Schon der äußerste Wert hat eine Wahrscheinlichkeit größer als ' + m(bound) + '. Ein größerer Stichprobenumfang ' + m('n') + ' ist nötig.</p>';
-      hout.innerHTML = html; return;
-    }
-    const parts = [];
-    if (hasL) parts.push(setTex(0, kL));
-    if (hasR) parts.push(setTex(kR, nn));
-    html += '<div class="ht-A">' + tex('A = ' + parts.join(' \\cup '), true) + '</div>';
-
-    const accLo = hasL ? kL + 1 : 0, accHi = hasR ? kR - 1 : nn;
-    const h0 = m('H_0\\colon ' + H0), h1 = m('H_1\\colon ' + H1);
-    const nV = 'Erhält man bei ' + m('n = ' + nn) + ' Versuchen ';
-    let regel;
-    if (type === 'left') {
-      regel = nV + 'höchstens ' + m(kL) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei mindestens ' + m(kL + 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
-    } else if (type === 'right') {
-      regel = nV + 'mindestens ' + m(kR) + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Bei höchstens ' + m(kR - 1) + ' Treffern wird ' + m('H_0') + ' nicht verworfen.';
-    } else {
-      const cond = [hasL ? 'höchstens ' + m(kL) : null, hasR ? 'mindestens ' + m(kR) : null].filter(Boolean).join(' oder ');
-      regel = nV + cond + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Liegt die Trefferzahl zwischen ' + m(accLo) + ' und ' + m(accHi) + ' (jeweils einschließlich), wird ' + m('H_0') + ' nicht verworfen.';
-    }
-    html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + regel + '</p></div>';
-
-    const err = (hasL ? cum[kL] : 0) + (hasR ? suf[kR] : 0);
-    const terms = [hasL ? PP + '(X \\le ' + kL + ')' : null, hasR ? PP + '(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
-    html += '<div class="ht-alpha">' + tex('\\alpha = ' + terms + ' \\approx ' + pct(err, 1), true) + '</div>';
-    hout.innerHTML = html;
-  } catch (e) { hout.innerHTML = errBox(e); } finally { drawBinom({ nn, pmf, k: kSel, rej, PP }); }
-}
-
-/* Normalverteilung */
-function calcNorm() {
-  const out = $('#normout');
-  try {
-    const mu = evalNum($('#nmu').value, 'μ'), sg = evalNum($('#nsig').value, 'σ');
-    checkSig(sg);
-    let lo = evalNum($('#nlo').value, 'untere Grenze', 'inf'), hi = evalNum($('#nhi').value, 'obere Grenze', 'inf');
-    if (lo === null) lo = -Infinity;
-    if (hi === null) hi = Infinity;
-    const x = evalNum($('#nx').value, 'x', true), A = evalNum($('#nA').value, 'Fläche', true);
-    const bt = v => v === -Infinity ? '-\\infty' : v === Infinity ? '\\infty' : dT(v);
-    const lab = lo === -Infinity && hi === Infinity ? 'P(-\\infty < X < \\infty)' : lo === -Infinity ? 'P(X \\le ' + bt(hi) + ')' : hi === Infinity ? 'P(X \\ge ' + bt(lo) + ')' : 'P(' + bt(lo) + ' \\le X \\le ' + bt(hi) + ')';
-    const items = [
-      ['Verteilung', m('X \\sim N(' + dT(mu) + ';\\,' + dT(sg) + '^2)')],
-      [m(lab), D(hi < lo ? 0 : imp.normalcdf(lo, hi, mu, sg))]
-    ];
-    if (x !== null) items.push([m('\\varphi_{\\mu;\\sigma}(' + dT(x) + ')'), D(imp.normalpdf(x, mu, sg))]);
-    if (A !== null) items.push([m('x \\text{ mit } P(X \\le x) = ' + dT(A)), D(imp.invNorm(A, mu, sg))]);
-    items.push([m('P(\\mu - \\sigma \\le X \\le \\mu + \\sigma)'), D(Phi(1) - Phi(-1))]);
-    items.push([m('P(\\mu - 2\\sigma \\le X \\le \\mu + 2\\sigma)'), D(Phi(2) - Phi(-2))]);
-    items.push([m('P(\\mu - 3\\sigma \\le X \\le \\mu + 3\\sigma)'), D(Phi(3) - Phi(-3))]);
-    out.innerHTML = resList(items);
-    drawNorm({ mu, sg, lo, hi, x });
-  } catch (e) { out.innerHTML = errBox(e); drawNorm(null); }
-}
-
-/* Statistik */
-function parseList(str, label) {
-  const out = [];
-  for (const t of str.split(/[\s;]+/).filter(Boolean)) {
-    const parts = (t.match(/,/g) || []).length > 1 ? t.split(',') : [t];
-    for (let p of parts) {
-      if (!p) continue;
-      const q = p.replace(',', '.');
-      const v = Number(q);
-      out.push(isFinite(v) && q !== '' ? v : evalNum(p, label));
-    }
-  }
-  return out;
-}
-const median = arr => { const n = arr.length; if (!n) return NaN; const m = Math.floor(n / 2); return n % 2 ? arr[m] : (arr[m - 1] + arr[m]) / 2; };
-function calcStat() {
-  const out = $('#sout');
-  const mode = $('#smode').value;
-  $('#sylab').hidden = mode === 'none';
-  $('#sylabt').textContent = mode === 'freq' ? 'Häufigkeiten' : 'Liste y';
-  try {
-    const xs = parseList($('#sx').value, 'Liste x');
-    if (!xs.length) throw new Error('Liste x ist leer');
-    let fr = xs.map(() => 1), ys = null;
-    if (mode !== 'none') {
-      const l2 = parseList($('#sy').value, mode === 'freq' ? 'Häufigkeiten' : 'Liste y');
-      if (l2.length !== xs.length) throw new Error('Beide Listen müssen gleich lang sein (' + xs.length + ' gegen ' + l2.length + ')');
-      if (mode === 'freq') { if (l2.some(f => f < 0)) throw new Error('Häufigkeiten dürfen nicht negativ sein'); fr = l2; }
-      else ys = l2;
-    }
-    const n = fr.reduce((s, f) => s + f, 0);
-    if (!(n > 0)) throw new Error('Summe der Häufigkeiten ist 0');
-    const sx = xs.reduce((s, x, i) => s + fr[i] * x, 0), sx2 = xs.reduce((s, x, i) => s + fr[i] * x * x, 0);
-    const mean = sx / n;
-    const ss = xs.reduce((s, x, i) => s + fr[i] * (x - mean) ** 2, 0);
-    const items = [
-      ['n', V(n)], [T('\\bar{x}'), V(mean)], [T('\\Sigma x'), V(sx)], [T('\\Sigma x^2'), V(sx2)],
-      [T('s_x') + ' <span class="approx">Stichprobe</span>', n > 1 ? V(Math.sqrt(ss / (n - 1))) : '<span class="approx">n &gt; 1 nötig</span>'],
-      [T('\\sigma_x') + ' <span class="approx">Grundgesamtheit</span>', V(Math.sqrt(ss / n))],
-      [T('\\sigma_x^2') + ' <span class="approx">Varianz</span>', V(ss / n)]
-    ];
-    if (fr.every(f => Number.isInteger(f)) && n <= 1e5) {
-      const L = [];
-      xs.forEach((x, i) => { for (let k = 0; k < fr[i]; k++) L.push(x); });
-      L.sort((p, q) => p - q);
-      const h = Math.floor(L.length / 2);
-      items.push(['Minimum', V(L[0])]);
-      if (L.length > 1) items.push([T('Q_1'), V(median(L.slice(0, h)))]);
-      items.push(['Median', V(median(L))]);
-      if (L.length > 1) items.push([T('Q_3'), V(median(L.slice(L.length - h)))]);
-      items.push(['Maximum', V(L[L.length - 1])]);
-    }
-    let html = resList(items);
-    if (ys) {
-      const my = ys.reduce((s, y) => s + y, 0) / xs.length;
-      let sxx = 0, syy = 0, sxy = 0;
-      xs.forEach((x, i) => { sxx += (x - mean) ** 2; syy += (ys[i] - my) ** 2; sxy += (x - mean) * (ys[i] - my); });
-      if (sxx === 0) throw new Error('Regression nicht möglich: alle x-Werte sind gleich');
-      const a = sxy / sxx, b = my - a * mean, r = syy ? sxy / Math.sqrt(sxx * syy) : NaN;
-      const sign = b < 0 ? ' - ' : ' + ';
-      html += '<h3 class="sub">Lineare Regression</h3>' + resList([
-        ['Gerade', tex('y = ' + TX(a) + 'x' + sign + TX(Math.abs(b)), true)],
-        ['a (Steigung)', V(a)], ['b (y-Achsenabschnitt)', V(b)],
-        [T('\\bar{y}'), V(my)], ['r', V(r)], [T('r^2'), V(r * r)]
-      ]);
-    }
-    out.innerHTML = html;
-  } catch (e) { out.innerHTML = errBox(e); }
-}
-
-/* ---------------- Werkzeuge: Verdrahtung ---------------- */
-const tabs = $$('.tab'), panels = $$('.panel');
-function selectTab(id) {
-  if (!document.getElementById(id)) id = 'tab-table';
-  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
-  panels.forEach(p => p.hidden = p.id !== id);
-  store.set('tab', id);
-}
-tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab)));
-
-function segInit(group, cb) {
-  const el = $('.seg[data-group="' + group + '"]');
-  el.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $$('button', el).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    cb(b.dataset.val);
-  });
-}
-segInit('eqmode', v => { ['poly', 'lgs', 'num'].forEach(k => $('#eq-' + k).hidden = k !== v); });
-segInit('deg', v => { polyDeg = +v; buildPolyFields(); calcPoly(); });
-segInit('lgsn', v => { lgsN = +v; resizeLgs(); buildLgs(); calcLgs(); });
-segInit('lgsm', v => { lgsM = +v; resizeLgs(); buildLgs(); calcLgs(); });
-
-$('#tab-table').addEventListener('input', debounce(calcTable, 220));
-$('#pfields').addEventListener('input', e => { const m = e.target.id.match(/^pc(\d)$/); if (m) polyVals[polyDeg][+m[1]] = e.target.value; debouncedPoly(); });
-const debouncedPoly = debounce(calcPoly, 220);
-$('#lgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.i !== undefined) lgsCells[+t.dataset.i][+t.dataset.j] = t.value; debouncedLgs(); });
-const debouncedLgs = debounce(calcLgs, 220);
-$('#eq-num').addEventListener('input', debounce(calcNum, 300));
-$('#vgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.v) vecVals[t.dataset.v][+t.dataset.j] = t.value; debouncedVec(); });
-const debouncedVec = debounce(calcVec, 220);
-segInit('dist', v => { $('#dist-binom').hidden = v !== 'binom'; $('#dist-norm').hidden = v !== 'norm'; });
-$('#dist-binom').addEventListener('input', debounce(calcBinom, 250));
-$('#dist-norm').addEventListener('input', debounce(calcNorm, 250));
-$('#btest').addEventListener('change', calcBinom);
-$('#tab-stat').addEventListener('input', debounce(calcStat, 250));
-$('#smode').addEventListener('change', calcStat);
-
-function recalcTools() { calcTable(); calcPoly(); calcLgs(); calcNum(); calcVec(); calcBinom(); calcNorm(); calcStat(); }
-
-/* ---------------- Start ---------------- */
-segInit('angle', v => { state.angle = v; store.set('angle', v); calcVec(); calcTable(); calcNum(); });
-$$('.seg[data-group="angle"] button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.val === state.angle)));
-$$('[data-tex]').forEach(el => { el.innerHTML = tex(el.dataset.tex); });
-buildPolyFields(); buildLgs(); buildVec();
-selectTab(store.get('tab', 'tab-table'));
-recalcTools();
-})();
-</script>
-</body>
+    <!-- Eigene Skripte: Reihenfolge ist wichtig (siehe CLAUDE.md) -->
+    <script src="js/01-grundlagen.js"></script>
+    <script src="js/02-mathe-kern.js"></script>
+    <script src="js/03-werkzeug-hilfen.js"></script>
+    <script src="js/tabelle.js"></script>
+    <script src="js/polynom.js"></script>
+    <script src="js/lgs.js"></script>
+    <script src="js/gauss.js"></script>
+    <script src="js/gleichung.js"></script>
+    <script src="js/vektoren.js"></script>
+    <script src="js/diagramme.js"></script>
+    <script src="js/kurvendiskussion.js"></script>
+    <script src="js/stochastik.js"></script>
+    <script src="js/statistik.js"></script>
+    <script src="js/main.js"></script>
+  </body>
 </html>

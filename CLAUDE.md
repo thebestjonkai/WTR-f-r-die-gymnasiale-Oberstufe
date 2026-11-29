@@ -1,0 +1,86 @@
+# Rechenkontrolle – Hinweise für die Arbeit am Projekt
+
+Statische Website zur Kontrolle von Rechnungen im Mathe-Leistungsfach (gymnasiale Oberstufe).
+Schreibweise und Verfahren orientieren sich am TI-30X Pro. Keine Build-Schritte, kein Server:
+`index.html` im Browser öffnen oder über GitHub Pages ausliefern.
+
+## Aufbau
+
+```
+index.html      Nur Markup: Reiter, Eingabefelder, leere Ausgabe-Container
+style.css       Alle Styles, gegliedert in 6 Abschnitte (Tokens, Layout, Werkzeugpult, Tabellen, Diagramme, Kurvendiskussion/Gauß/Test)
+js/             Eigene Skripte, klassisch (keine ES-Module), in fester Reihenfolge geladen
+.prettierrc     Formatierung (printWidth 110, einfache Anführungszeichen)
+```
+
+### Skripte und Ladereihenfolge
+
+Die Dateien teilen sich den globalen Gültigkeitsbereich. Die Reihenfolge in `index.html` ist wichtig,
+weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
+
+| Datei | Inhalt |
+|---|---|
+| `01-grundlagen.js` | `$`, `esc`, `tex()` (KaTeX), `store` (localStorage), `state`, Zahlenhilfen: `rat`, `exactTex`, `decFmt`, `V`, `D`, `TX` |
+| `02-mathe-kern.js` | math.js-Instanz `M`, eigene Funktionen (Winkelmodus, `log`, `root`, `nCr`, `d/dx`, `∫`, `Σ`, Verteilungen), `preprocess()`, `germanError()` |
+| `03-werkzeug-hilfen.js` | `evalNum`, `compileFn`, `resList`, `errBox`, `debounce` |
+| `tabelle.js` | Wertetabelle |
+| `polynom.js` | `polySolve` (exakte Nullstellen), `calcPoly` |
+| `lgs.js` | Zahlklassen `Q`, `Fl`, `Poly`, `RF`; `solveSystem`, `chooseFree`, `calcLgs` |
+| `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
+| `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
+| `vektoren.js` | Vektorrechnung im Raum |
+| `diagramme.js` | SVG-Helfer, Histogramm (`drawBinom`), Dichte (`drawNorm`), ResizeObserver |
+| `kurvendiskussion.js` | Graphen von f bis f''' (`drawPoly`) und `kurvendiskussion()` |
+| `stochastik.js` | Binomialverteilung, Hypothesentest, Normalverteilung |
+| `statistik.js` | Kennwerte, Quartile, Regression |
+| `main.js` | Verdrahtung der Reiter/Schalter und erster Durchlauf (`recalcTools`) |
+
+Neue Funktionen kommen in die Datei des passenden Werkzeugs. Helfer, die mehrere Werkzeuge brauchen,
+gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js` eingetragen werden.
+
+### Externe Bibliotheken (CDN, feste Versionen)
+
+- math.js 12.4.2 (`predictable: true`, Wurzel aus negativen Zahlen ergibt `NaN` statt komplex)
+- KaTeX 0.16.9 mit Stylesheet; `trust` nur für `\htmlClass` (Stiftfarben im Hypothesentest)
+- Google Fonts: IBM Plex Mono (nur Eingabefelder). Der übrige Text nutzt `KaTeX_Main` aus dem KaTeX-Stylesheet.
+
+## Konventionen
+
+### Anzeige
+
+- Alles außerhalb der Eingabefelder ist im LaTeX-Schriftbild gesetzt, Formeln über `tex()`.
+- Ausgaben mit **Dezimalkomma** (`0{,}25` in LaTeX, `0,25` im Text); Eingaben mit Punkt.
+- Exakte Werte zuerst, Näherung dahinter: `V(x)` liefert „exakt ≈ dezimal“, `D(x)` nur dezimal (für Wahrscheinlichkeiten).
+- Punkte als `\left(x\;\middle|\;{y}\right)`. Die y-Koordinate steht in `{}`, damit ein Minus nicht als Rechenzeichen gesetzt wird.
+- Intervalle in deutscher Schreibweise: `\left[-3;\, \infty\right[`.
+- Farben nur über die CSS-Tokens in `style.css` (helles und dunkles Theme). Diagrammfarben `--c1` bis `--c4` sind mit dem
+  Farbsehschwäche-Validator geprüft; die Ableitungen unterscheiden sich zusätzlich durch Strichmuster.
+
+### Notationsvorgaben aus dem Unterricht (verbindlich)
+
+- Binomialverteilung: Wahrscheinlichkeiten als `P^{n}_{p}(X \le k)`, Verteilung als `X \sim B_{n;p}`.
+- Reiter Stochastik zeigt bei der Binomialverteilung nur `P(X = k)`, `P(X \le k)` und `\sigma`.
+- Hypothesentest in dieser Gliederung:
+  1. Kopfzeile: `n`, `H_0`, „X … Anzahl der Treffer“, darunter `\widehat{\alpha}` in Prozent
+  2. rot: „Gilt H_0, dann ist X B_{n;p}-verteilt.“
+  3. Grenzbestimmung, die zwei Werte um die Grenze grün. Einseitig heißt die Grenze `g`, beidseitig `g_1` und `g_2`
+     (rechts: `P(X \ge g) \le … \Leftrightarrow P(X \le g-1) \ge …`)
+  4. Ablehnungsbereich `A = \{0, \dots, g_1\} \cup \{g_2, \dots, n\}`. Er heißt `A`, nicht `\overline{A}`; **kein** Annahmebereich
+  5. Entscheidungsregel
+  6. Irrtumswahrscheinlichkeit als `\alpha = … \approx 7{,}4\,\%`
+  7. Histogramm
+- Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
+- Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
+  („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,
+  lokale Extrema, Wendepunkte, Symmetrie. Achsensymmetrie bedeutet `f(-x) = f(x)`, Punktsymmetrie `f(-x) = -f(x)`.
+- LGS-Rechenweg als Tabelle: Kopfzeile `x_1 … x_n`, Strich, Zeilen je Schritt, Strich zwischen den Schritten,
+  rechte Seite durch senkrechten Strich getrennt; Zeilenoperationen hell rechts daneben.
+- Freie Variablen heißen `t`, `s`, `r` (ohne den Namen eines LGS-Parameters). Gewählt wird die Kombination mit den wenigsten Brüchen (`chooseFree`).
+
+## Arbeitsweise
+
+- Nach Änderungen alle Skripte prüfen: `for f in js/*.js; do node --check "$f"; done`
+- Formatieren: `npx prettier@3.3.3 --write "js/*.js" style.css index.html`
+- Rechenlogik mit bekannten Beispielen prüfen (z. B. `x^3 - 2x^2 - 5x + 6`, Test mit n = 50, p = 1/4, α̂ = 10 %:
+  beidseitig g₁ = 7, g₂ = 19, α ≈ 7,4 %) und die Seite im Browser ansehen, auch in schmaler Breite.
+- Commits auf Deutsch, Branch `main`, Remote `origin` (GitHub). Die Seite läuft über GitHub Pages aus dem Wurzelverzeichnis.

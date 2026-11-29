@@ -1,0 +1,738 @@
+/* =====================================================================
+   Rechenkontrolle – Stylesheet
+   Aufbau:
+     1. Farb- und Schrift-Tokens (hell, dunkel per System, dunkel per Schalter)
+     2. Grundlayout (Seite, Kopf)
+     3. Werkzeugpult: Reiter, Segmentschalter, Eingabefelder, Ergebnislisten
+     4. Wertetabelle, LGS-Eingabe, Vektoreingabe
+     5. Diagramme (Histogramm, Dichte, Funktionsgraphen) und Tooltips
+     6. Hypothesentest-Layout, Gauß-Tabelle, Kurvendiskussion
+   Alle Farben laufen über die Tokens in :root, damit beide Themes stimmen.
+   ===================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root {
+  --bg: #e8ecf0;
+  --panel: #ffffff;
+  --soft: #f2f5f8;
+  --ink: #16202b;
+  --muted: #566273;
+  --line: #d2d9e1;
+  --accent: #1c64a6;
+  --accent-ink: #ffffff;
+  --bad: #b3261e;
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --pen-r: #d21414;
+  --pen-g: #289628;
+  --f-body: 'KaTeX_Main', 'Latin Modern Roman', 'CMU Serif', 'Cambria', 'Times New Roman', serif;
+  --f-cond: var(--f-body);
+  --f-mono: 'IBM Plex Mono', ui-monospace, Consolas, 'Courier New', monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #10141a;
+    --panel: #19202a;
+    --soft: #141a22;
+    --ink: #e3e8ee;
+    --muted: #97a3b2;
+    --line: #2b3440;
+    --accent: #6db0ea;
+    --accent-ink: #0a1521;
+    --bad: #ff8a80;
+    --c1: #338ced;
+    --c2: #e76624;
+    --c3: #00a888;
+    --c4: #d28e05;
+    --pen-r: #ff7b72;
+    --pen-g: #5fcf5f;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #10141a;
+  --panel: #19202a;
+  --soft: #141a22;
+  --ink: #e3e8ee;
+  --muted: #97a3b2;
+  --line: #2b3440;
+  --accent: #6db0ea;
+  --accent-ink: #0a1521;
+  --bad: #ff8a80;
+  --c1: #338ced;
+  --c2: #e76624;
+  --c3: #00a888;
+  --c4: #d28e05;
+  --pen-r: #ff7b72;
+  --pen-g: #5fcf5f;
+}
+/* ---------- 2. Grundlayout ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.55 var(--f-body);
+}
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin-bottom: 22px;
+}
+header.top h1 {
+  font: 700 32px/1.1 var(--f-cond);
+  margin: 0;
+  text-wrap: balance;
+}
+header.top p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 65ch;
+}
+.fatal {
+  background: var(--panel);
+  border: 1px solid var(--bad);
+  color: var(--bad);
+  padding: 14px 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.layout {
+  display: block;
+  max-width: 980px;
+}
+
+/* ---------- 3. Werkzeugpult ---------- */
+.tools {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 20px 22px;
+  min-width: 0;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.tab {
+  all: unset;
+  cursor: pointer;
+  padding: 8px 10px;
+  font: 16.5px var(--f-cond);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.lede {
+  color: var(--muted);
+  margin: 0 0 14px;
+  max-width: 68ch;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.seg button {
+  all: unset;
+  cursor: pointer;
+  padding: 5px 14px;
+  font: 16px var(--f-cond);
+  color: var(--muted);
+}
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 10px 12px;
+}
+.fields.wide {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fld > span {
+  font: 16px var(--f-cond);
+  color: var(--muted);
+}
+.fld > span em {
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.fld input,
+.fld select,
+.fld textarea,
+.grid-in input,
+.vecgrid input {
+  font: 15px var(--f-mono);
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+}
+.fld textarea {
+  resize: vertical;
+  min-height: 70px;
+  line-height: 1.4;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  border-color: transparent;
+}
+.span-all {
+  grid-column: 1/-1;
+}
+.eqprev {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 16px;
+}
+.res {
+  display: grid;
+  grid-template-columns: minmax(9em, max-content) minmax(0, 1fr);
+  column-gap: 28px;
+  row-gap: 12px;
+  margin: 16px 0 0;
+  align-items: baseline;
+}
+.res > div {
+  display: contents;
+}
+.res dt {
+  color: var(--muted);
+}
+.res dd {
+  margin: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+}
+@media (max-width: 560px) {
+  .res {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .res dd {
+    margin-bottom: 12px;
+  }
+}
+.approx {
+  color: var(--muted);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.note {
+  color: var(--muted);
+  font-size: 0.92em;
+  display: block;
+  margin-top: 2px;
+}
+.yes {
+  color: var(--accent);
+  font-weight: 600;
+}
+h3.case {
+  font: 700 17px var(--f-body);
+  color: var(--ink);
+  margin: 26px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.lede.tight {
+  margin: 6px 0 0;
+}
+.formul {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--soft);
+  border-radius: 8px;
+  max-width: 78ch;
+}
+.formul p {
+  margin: 0;
+}
+.formul p + p {
+  margin-top: 10px;
+}
+/* ---------- 5. Diagramme ---------- */
+.chart {
+  position: relative;
+  margin-top: 20px;
+  min-height: 40px;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart .axis {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.chart .tick {
+  fill: var(--muted);
+  font: 13px var(--f-body);
+}
+.chart .tick.sub {
+  font-size: 12px;
+  font-style: italic;
+}
+.chart .bar-0 {
+  fill: var(--c1);
+}
+.chart .bar-a {
+  fill: var(--c2);
+}
+.chart .bar-k {
+  fill: var(--c3);
+}
+.chart .hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+.chart .hov {
+  fill: var(--ink);
+  fill-opacity: 0.07;
+  pointer-events: none;
+}
+.chart .curve {
+  fill: none;
+  stroke: var(--c1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart .area {
+  fill: var(--c2);
+  fill-opacity: 0.4;
+}
+.chart .mark {
+  stroke: var(--c3);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.chart .dot {
+  fill: var(--c3);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+.chart .xh {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+.chart .xdot {
+  fill: var(--c1);
+  stroke: var(--panel);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.chart .fn {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.chart .fn0 {
+  stroke: var(--c1);
+}
+.chart .fn1 {
+  stroke: var(--c2);
+  stroke-dasharray: 9 5;
+}
+.chart .fn2 {
+  stroke: var(--c3);
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.chart .fn3 {
+  stroke: var(--c4);
+  stroke-dasharray: 12 4 2 4;
+}
+.chart .axis0 {
+  stroke: var(--ink);
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+}
+.chart .pdot {
+  stroke: var(--panel);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.chart .fd0 {
+  fill: var(--c1);
+}
+.chart .fd1 {
+  fill: var(--c2);
+}
+.chart .fd2 {
+  fill: var(--c3);
+}
+.chart .fd3 {
+  fill: var(--c4);
+}
+i.ln,
+.legend i.ln {
+  display: inline-block;
+  width: 24px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2.5px solid var(--c1);
+  margin-right: 8px;
+  vertical-align: 5px;
+}
+i.ln1 {
+  border-top: 2.5px dashed var(--c2) !important;
+}
+i.ln2 {
+  border-top: 3px dotted var(--c3) !important;
+}
+i.ln3 {
+  border-top: 2.5px dashed var(--c4) !important;
+}
+.fnleg {
+  gap: 6px 26px;
+  color: var(--ink);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 7px;
+  vertical-align: -1px;
+}
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 9px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  font-size: 14px;
+  z-index: 2;
+}
+/* ---------- 6. Kurvendiskussion, Gauß-Tabelle, Hypothesentest ---------- */
+.kd-line {
+  margin-top: 6px;
+}
+.sp10 {
+  display: inline-block;
+  width: 10pt;
+}
+details.gauss {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 16px 10px;
+}
+details.gauss > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 6px 0;
+}
+.gt-wrap {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+table.gt {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+table.gt th,
+table.gt td {
+  padding: 5px 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+table.gt thead th {
+  border-bottom: 1.5px solid var(--ink);
+  font-weight: 400;
+}
+table.gt tr.gt-new td {
+  border-top: 1px solid var(--ink);
+}
+table.gt td.rhs,
+table.gt th.rhs {
+  border-left: 1.5px solid var(--ink);
+}
+table.gt td.op,
+table.gt th.op {
+  border: none !important;
+  text-align: left;
+  color: var(--muted);
+  padding-left: 26px;
+}
+.gs-back {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  overflow-x: auto;
+}
+.segrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.segrow .seg {
+  margin-bottom: 0;
+}
+.seglab {
+  color: var(--muted);
+}
+.segrow .seglab + .seg {
+  margin-right: 14px;
+}
+.pen-r {
+  color: var(--pen-r);
+}
+.pen-g {
+  color: var(--pen-g);
+}
+.ht-head {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  gap: 6px 3.5em;
+  align-items: baseline;
+  margin-top: 4px;
+}
+.ht-line {
+  margin: 14px 0 0;
+}
+.ht-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.25fr);
+  column-gap: 28px;
+  margin-top: 18px;
+  align-items: start;
+}
+.ht-cols.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ht-cols.single .ht-col {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+}
+.ht-cols .vr {
+  background: var(--ink);
+  opacity: 0.55;
+  align-self: stretch;
+}
+.ht-col {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 4px;
+}
+.ht-g {
+  margin-top: 12px;
+  text-align: center;
+}
+.ht-A,
+.ht-alpha {
+  margin-top: 20px;
+  text-align: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 4px;
+}
+@media (max-width: 640px) {
+  .ht-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ht-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ht-cols .vr {
+    height: 1px;
+    margin: 14px 0;
+  }
+}
+.err {
+  color: var(--bad);
+  margin: 14px 0 0;
+  font-weight: 500;
+}
+.err::before {
+  content: 'Fehler: ';
+  font-weight: 700;
+}
+h3.sub {
+  font: 700 19px var(--f-cond);
+  color: var(--ink);
+  margin: 30px 0 10px;
+}
+.katex {
+  font-size: 1.08em;
+}
+.eqprev .katex,
+.res .katex-display {
+  margin: 0;
+}
+/* ---------- 4. Tabellen und Eingaberaster ---------- */
+.tablewrap {
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 14px;
+}
+table.vt {
+  border-collapse: collapse;
+  width: 100%;
+  font: 16px var(--f-body);
+  font-variant-numeric: tabular-nums;
+}
+table.vt th,
+table.vt td {
+  padding: 5px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+table.vt th {
+  font: 700 16px var(--f-cond);
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+table.vt td.na {
+  color: var(--muted);
+}
+table.vt tr.zero td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.grid-in {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  overflow-x: auto;
+}
+.grid-in .hd {
+  font: 16px var(--f-cond);
+  color: var(--muted);
+  text-align: center;
+}
+.grid-in .eq {
+  color: var(--muted);
+  text-align: center;
+  font-family: var(--f-mono);
+}
+.grid-in input {
+  min-width: 56px;
+  text-align: center;
+}
+.vecgrid {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  align-items: center;
+  max-width: 520px;
+}
+.vecgrid .lbl {
+  font-size: 17px;
+  padding-right: 4px;
+}
+.vecgrid .hd {
+  font: 16px var(--f-cond);
+  color: var(--muted);
+  text-align: center;
+}
+.vecgrid input {
+  text-align: center;
+}
+
+/* Fußzeile */
+footer.fine {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 80ch;
+}
+@media (max-width: 420px) {
+  .tools {
+    padding: 14px 14px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
