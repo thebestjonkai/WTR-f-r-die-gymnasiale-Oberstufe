@@ -125,6 +125,10 @@ table.gt tr.gt-new td{border-top:1px solid var(--ink)}
 table.gt td.rhs,table.gt th.rhs{border-left:1.5px solid var(--ink)}
 table.gt td.op,table.gt th.op{border:none!important;text-align:left;color:var(--muted);padding-left:26px}
 .gs-back{display:grid;gap:6px;margin-top:6px;overflow-x:auto}
+.segrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+.segrow .seg{margin-bottom:0}
+.seglab{color:var(--muted)}
+.segrow .seglab+.seg{margin-right:14px}
 .pen-r{color:var(--pen-r)}
 .pen-g{color:var(--pen-g)}
 .ht-head{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 3.5em;align-items:baseline;margin-top:4px}
@@ -223,10 +227,22 @@ footer.fine{margin-top:24px;color:var(--muted);font-size:15px;max-width:80ch}
         </div>
 
         <div id="eq-lgs" hidden>
-          <p class="lede">Gauß-Verfahren mit exakten Brüchen. Die Einträge links und rechts dürfen einen Parameter enthalten, z. B. <code>a</code>, <code>2k-1</code> oder <code>t^2</code>. Dann folgt eine Fallunterscheidung nach den kritischen Parameterwerten.</p>
-          <div class="seg" data-group="lgsn">
-            <button type="button" data-val="2" aria-pressed="false">2 Unbekannte</button>
-            <button type="button" data-val="3" aria-pressed="true">3 Unbekannte</button>
+          <p class="lede">Gauß-Verfahren mit exakten Brüchen. Die Einträge links und rechts dürfen einen Parameter enthalten, z. B. <code>a</code>, <code>2k-1</code> oder <code>t^2</code>. Dann folgt eine Fallunterscheidung nach den kritischen Parameterwerten. Auch über- und unterbestimmte Systeme sind möglich; bei unendlich vielen Lösungen wird die freie Variable so gewählt, dass möglichst keine Brüche entstehen.</p>
+          <div class="segrow">
+            <span class="seglab">Unbekannte</span>
+            <div class="seg" data-group="lgsn">
+              <button type="button" data-val="2" aria-pressed="false">2</button>
+              <button type="button" data-val="3" aria-pressed="true">3</button>
+              <button type="button" data-val="4" aria-pressed="false">4</button>
+            </div>
+            <span class="seglab">Gleichungen</span>
+            <div class="seg" data-group="lgsm">
+              <button type="button" data-val="1" aria-pressed="false">1</button>
+              <button type="button" data-val="2" aria-pressed="false">2</button>
+              <button type="button" data-val="3" aria-pressed="true">3</button>
+              <button type="button" data-val="4" aria-pressed="false">4</button>
+              <button type="button" data-val="5" aria-pressed="false">5</button>
+            </div>
           </div>
           <div class="grid-in" id="lgrid"></div>
           <div class="eqprev" id="lprev"></div>
@@ -990,7 +1006,7 @@ class RF {
   neg() { return new RF(this.n.neg(), this.d); }
   isZero() { return this.n.isZero(); }
   isOne() { return this.d.deg() === 0 && this.n.deg() === 0 && this.n.c[0].isOne(); }
-  isNeg() { return !this.isZero() && this.n.terms() === 1 && this.n.lead().isNeg(); }
+  isNeg() { return !this.isZero() && this.n.lead().isNeg(); }
   mag() { return 1; }
   tex() {
     if (this.d.deg() === 0) return this.n.tex(PNAME);
@@ -1062,15 +1078,26 @@ function polyRoots(P) {
   const vOf = r => r.q ? r.q.val() : r.x;
   return out.filter(r => { const v = vOf(r); if (seen.some(s => Math.abs(s - v) < 1e-9)) return false; seen.push(v); return true; }).sort((a, b) => vOf(a) - vOf(b));
 }
-let lgsN = 3;
-const lgsVals = { 2: [['1', '1', '5'], ['2', '-1', '1']], 3: [['1', '1', '1', '1'], ['1', 'a', '1', '2'], ['1', '1', 'a', 'a']] };
+let lgsN = 3, lgsM = 3;
+let lgsCells = [['1', '1', '1', '1'], ['1', 'a', '1', '2'], ['1', '1', 'a', 'a']];
+function resizeLgs() {
+  lgsCells = Array.from({ length: lgsM }, (_, i) => {
+    const old = lgsCells[i];
+    return Array.from({ length: lgsN + 1 }, (_, j) => {
+      if (!old) return '0';
+      const oldN = old.length - 1;
+      if (j === lgsN) return old[oldN];
+      return j < oldN ? old[j] : '0';
+    });
+  });
+}
 function buildLgs() {
   const g = $('#lgrid');
   g.style.gridTemplateColumns = 'repeat(' + lgsN + ', minmax(56px,1fr)) auto minmax(56px,1fr)';
   let h = '';
   for (let j = 0; j < lgsN; j++) h += '<div class="hd">' + tex(xv(j)) + '</div>';
   h += '<div></div><div class="hd">rechte Seite</div>';
-  lgsVals[lgsN].forEach((row, i) => {
+  lgsCells.forEach((row, i) => {
     row.forEach((v, j) => {
       if (j === lgsN) h += '<div class="eq">=</div>';
       h += '<input id="lg' + i + '_' + j + '" data-i="' + i + '" data-j="' + j + '" value="' + esc(v) + '" aria-label="Zeile ' + (i + 1) + (j === lgsN ? ', rechte Seite' : ', Koeffizient von x' + (j + 1)) + '">';
@@ -1079,10 +1106,11 @@ function buildLgs() {
   g.innerHTML = h;
 }
 const xv = j => 'x_{' + (j + 1) + '}';
-function solveSystem(A0, n) {
+function solveSystem(A0, n, skip) {
   const A = A0.map(r => r.slice());
   const rows = A.length, cols = n + 1; let r = 0, swaps = 0; const piv = [], pivVals = [];
   for (let c = 0; c < n && r < rows; c++) {
+    if (skip && skip.includes(c)) continue;
     let p = -1;
     for (let i = r; i < rows; i++) if (!A[i][c].isZero() && (p < 0 || A[i][c].mag() > A[p][c].mag())) p = i;
     if (p < 0) continue;
@@ -1113,7 +1141,32 @@ function solveSystem(A0, n) {
     }
     items.push([T(xv(j)), tex(t, true)]);
   }
-  return { ...res, type: 'inf', items, freeNames: free.map(j => pn[j]) };
+  // Bewertung für die Wahl der freien Variablen: Brüche stark, Faktoren ungleich ±1 leicht bestrafen
+  const notInt = x => x instanceof Q ? x.d !== 1n : x instanceof Fl ? Math.abs(x.v - Math.round(x.v)) > 1e-9 : (x.d.deg() > 0 || x.n.c.some(q => q.d !== 1n));
+  let score = 0;
+  piv.forEach((c, i) => {
+    [A[i][cols - 1], ...free.map(f => A[i][f])].forEach((x, q) => {
+      if (x.isZero()) return;
+      if (notInt(x)) score += 10; else if (q > 0 && !(x.isOne() || x.neg().isOne())) score += 1;
+    });
+  });
+  return { ...res, type: 'inf', items, freeNames: free.map(j => pn[j]), freeCols: free, score };
+}
+// freie Variable(n) geschickt wählen: alle zulässigen Kombinationen probieren
+function chooseFree(A, n) {
+  const base = solveSystem(A, n);
+  if (base.type !== 'inf') return null;
+  const k = n - base.rank, combos = [];
+  const rec = (start, acc) => { if (acc.length === k) { combos.push(acc.slice()); return; } for (let j = start; j < n; j++) { acc.push(j); rec(j + 1, acc); acc.pop(); } };
+  rec(0, []);
+  let best = null;
+  for (const fr of combos) {
+    const sol = solveSystem(A, n, fr);
+    if (sol.rank !== base.rank || sol.type !== 'inf') continue;
+    const score = sol.score + fr.reduce((a, j) => a + 0.01 * (n - 1 - j), 0);
+    if (!best || score < best.score) best = { fr, score };
+  }
+  return best ? best.fr : null;
 }
 function valHtml(x) {
   if (x instanceof Q) return tex(x.tex(), true) + (x.d !== 1n ? ' <span class="approx">≈ ' + esc(decFmt(x.val()).plain) + '</span>' : '');
@@ -1123,7 +1176,7 @@ function valHtml(x) {
 function renderSolution(s) {
   if (s.type === 'none') return resList([['Ergebnis', '<b>keine Lösung</b><span class="note">Das System ist widersprüchlich (Rang ' + s.rank + ', erweiterter Rang ' + (s.rank + 1) + ').</span>']], true);
   if (s.type === 'unique') return '<p class="lede tight">Genau eine Lösung</p>' + resList(s.sol.map(([c, x]) => [T(xv(c)), valHtml(x)]), true);
-  return '<p class="lede tight">Unendlich viele Lösungen: Rang ' + s.rank + ', ' + s.freeNames.length + ' freie' + (s.freeNames.length > 1 ? '' : 'r') + ' Parameter (' + s.freeNames.join(', ') + ' ∈ ℝ)</p>' + resList(s.items, true);
+  return '<p class="lede tight">Unendlich viele Lösungen: Rang ' + s.rank + ', ' + s.freeNames.length + ' freie' + (s.freeNames.length > 1 ? '' : 'r') + ' Parameter (' + s.freeNames.join(', ') + ' ∈ ℝ). Gewählt: ' + s.freeCols.map((c, k) => tex(xv(c) + ' = ' + s.freeNames[k])).join(', ') + ', damit möglichst keine Brüche entstehen.</p>' + resList(s.items, true);
 }
 /* Gauß-Verfahren: Rechenweg bis zur Stufenform und Rückwärtseinsetzen */
 const ROM = ['I', 'II', 'III', 'IV', 'V'];
@@ -1178,13 +1231,14 @@ function scaleOps(A) {
   });
   return any ? ops : null;
 }
-function gaussSteps(A0, n) {
+function gaussSteps(A0, n, skip) {
   let A = A0.map(r => r.slice());
   const rows = A.length, stages = [], piv = [];
   const pushScale = () => { const before = A.map(r => r.slice()), ops = scaleOps(A); if (ops) stages.push({ M: before, ops }); };
   pushScale();
   let r = 0;
   for (let c = 0; c < n && r < rows; c++) {
+    if (skip && skip.includes(c)) continue;
     let p = -1;
     const cand = [];
     for (let i = r; i < rows; i++) if (!A[i][c].isZero()) cand.push(i);
@@ -1245,20 +1299,20 @@ function gaussSteps(A0, n) {
   for (let k = r - 1; k >= 0; k--) {
     const c = piv[k], row = A[k];
     let acc = Array(free.length + 1).fill(Z); acc[0] = row[n];
-    for (let j = c + 1; j < n; j++) if (!row[j].isZero()) acc = acc.map((x, q) => x.sub(row[j].mul(val[j][q])));
+    for (let j = 0; j < n; j++) if (j !== c && !row[j].isZero() && val[j]) acc = acc.map((x, q) => x.sub(row[j].mul(val[j][q])));
     val[c] = acc.map(x => x.div(row[c]));
     lines.push(tex(rom(k) + ':\\; ' + rowEqTex(row, n) + '\\quad\\Rightarrow\\quad ' + xv(c) + ' = ' + vecTex(val[c]), true));
   }
   const parPiv = piv.some((c, k) => !isConst(A[k][c]));
   return html + '<p class="lede tight">Rückwärtseinsetzen:</p><div class="gs-back">' + lines.map(l => '<div>' + l + '</div>').join('') + '</div>' + (parPiv ? '<p class="lede tight">Das gilt für alle Parameterwerte, für die kein Pivotelement 0 wird. Die Sonderfälle werden unten einzeln untersucht.</p>' : '');
 }
-function gaussBox(A, n, title, open) {
-  return '<details class="gauss"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + gaussSteps(A, n) + '</details>';
+function gaussBox(A, n, title, open, skip) {
+  return '<details class="gauss"' + (open ? ' open' : '') + '><summary>' + title + '</summary>' + gaussSteps(A, n, skip) + '</details>';
 }
 function calcLgs() {
   const out = $('#lout'), prev = $('#lprev');
   try {
-    const nodes = lgsVals[lgsN].map((row, i) => row.map(s => {
+    const nodes = lgsCells.map((row, i) => row.map(s => {
       const t = String(s).trim();
       if (!t) throw new Error('Zeile ' + (i + 1) + ': Wert fehlt');
       try { return M.parse(closeParens(preprocess(t))); } catch (e) { throw new Error('Zeile ' + (i + 1) + ': ' + germanError(e)); }
@@ -1280,6 +1334,8 @@ function calcLgs() {
       cells.push('{}={}', r[lgsN].tex());
       return cells.join(' & ');
     }).join(' \\\\[2pt] ') + '\\end{array}';
+    const m = lgsCells.length;
+    const kindNote = m > lgsN ? '<p class="lede tight">Überbestimmtes System: ' + m + ' Gleichungen für ' + lgsN + ' Unbekannte.</p>' : m < lgsN ? '<p class="lede tight">Unterbestimmtes System: ' + m + (m === 1 ? ' Gleichung' : ' Gleichungen') + ' für ' + lgsN + ' Unbekannte, es bleibt mindestens ein Parameter frei.</p>' : '';
     if (ps.size === 0) {
       PNAME = null;
       const nums = nodes.map((row, i) => row.map(nd => {
@@ -1289,14 +1345,16 @@ function calcLgs() {
       }));
       const qs = nums.map(r => r.map(x => { const q = rat(x, 1e6, 1e-13); return q ? new Q(q.p, q.q) : null; }));
       const A = qs.every(r => r.every(Boolean)) ? qs : nums.map(r => r.map(x => new Fl(x)));
-      prev.innerHTML = tex(sysTex(A), true);
-      out.innerHTML = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren)', true) + '<h3 class="case">Ergebnis</h3>' + renderSolution(solveSystem(A, lgsN));
+      prev.innerHTML = tex(sysTex(A), true) + kindNote;
+      const fr = chooseFree(A, lgsN);
+      out.innerHTML = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren)', true, fr) + '<h3 class="case">Ergebnis</h3>' + renderSolution(solveSystem(A, lgsN, fr));
       return;
     }
     PNAME = [...ps][0];
     const A = nodes.map((row, i) => row.map(nd => { try { return toRF(nd, PNAME); } catch (e) { throw new Error('Zeile ' + (i + 1) + ': ' + germanError(e)); } }));
-    prev.innerHTML = tex(sysTex(A), true);
-    const gen = solveSystem(A, lgsN);
+    prev.innerHTML = tex(sysTex(A), true) + kindNote;
+    const frG = chooseFree(A, lgsN);
+    const gen = solveSystem(A, lgsN, frG);
     // kritische Parameterwerte: Nullstellen der Pivotelemente und der Nenner
     const polys = gen.pivVals.map(x => x.n);
     gen.restVals.forEach(x => polys.push(x.n));
@@ -1308,7 +1366,7 @@ function calcLgs() {
     }
     crit.sort((a, b) => (a.q ? a.q.val() : a.x) - (b.q ? b.q.val() : b.x));
     const ctex = r => r.q ? r.q.tex() : r.tex;
-    let html = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren, allgemein)', true);
+    let html = gaussBox(A, lgsN, 'Rechenweg (Gauß-Verfahren, allgemein)', true, frG);
     if (gen.rank === lgsN && lgsN === A.length) {
       let det = gen.pivVals.reduce((a, b) => a.mul(b));
       if (gen.swaps % 2) det = det.neg();
@@ -1321,7 +1379,8 @@ function calcLgs() {
       const Av = A.map(row => row.map(x => x.at(r)));
       if (Av.some(row => row.some(x => x === null))) { html += '<p class="lede tight">Für diesen Wert ist das System nicht definiert (Division durch 0).</p>'; continue; }
       const saved = PNAME, label = tex(saved + ' = ' + ctex(r)); PNAME = null;
-      html += renderSolution(solveSystem(Av, lgsN)) + gaussBox(Av, lgsN, 'Rechenweg für ' + label, false);
+      const frV = chooseFree(Av, lgsN);
+      html += renderSolution(solveSystem(Av, lgsN, frV)) + gaussBox(Av, lgsN, 'Rechenweg für ' + label, false, frV);
       PNAME = saved;
     }
     out.innerHTML = html;
@@ -2009,12 +2068,13 @@ function segInit(group, cb) {
 }
 segInit('eqmode', v => { ['poly', 'lgs', 'num'].forEach(k => $('#eq-' + k).hidden = k !== v); });
 segInit('deg', v => { polyDeg = +v; buildPolyFields(); calcPoly(); });
-segInit('lgsn', v => { lgsN = +v; buildLgs(); calcLgs(); });
+segInit('lgsn', v => { lgsN = +v; resizeLgs(); buildLgs(); calcLgs(); });
+segInit('lgsm', v => { lgsM = +v; resizeLgs(); buildLgs(); calcLgs(); });
 
 $('#tab-table').addEventListener('input', debounce(calcTable, 220));
 $('#pfields').addEventListener('input', e => { const m = e.target.id.match(/^pc(\d)$/); if (m) polyVals[polyDeg][+m[1]] = e.target.value; debouncedPoly(); });
 const debouncedPoly = debounce(calcPoly, 220);
-$('#lgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.i !== undefined) lgsVals[lgsN][+t.dataset.i][+t.dataset.j] = t.value; debouncedLgs(); });
+$('#lgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.i !== undefined) lgsCells[+t.dataset.i][+t.dataset.j] = t.value; debouncedLgs(); });
 const debouncedLgs = debounce(calcLgs, 220);
 $('#eq-num').addEventListener('input', debounce(calcNum, 300));
 $('#vgrid').addEventListener('input', e => { const t = e.target; if (t.dataset.v) vecVals[t.dataset.v][+t.dataset.j] = t.value; debouncedVec(); });
