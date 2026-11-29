@@ -1293,8 +1293,7 @@ function calcBinom() {
     const accLo = hasL ? kL + 1 : 0, accHi = hasR ? kR - 1 : nn;
     const err = (hasL ? cum[kL] : 0) + (hasR ? suf[kR] : 0);
     const rows = [
-      ['Ablehnungsbereich', m('\\overline{A} = ' + parts.join(' \\cup '))],
-      ['Annahmebereich', accLo <= accHi ? m('A = ' + setTex(accLo, accHi)) : 'leer']
+      ['Ablehnungsbereich', m('A = ' + parts.join(' \\cup '))]
     ];
     if (hasL) rows.push(['Linke Grenze', m(PP + '(X \\le ' + kL + ') \\approx ' + dP(cum[kL]) + ' \\le ' + lim) + (kL + 1 <= nn ? '<span class="note">' + m(PP + '(X \\le ' + (kL + 1) + ') \\approx ' + dP(cum[kL + 1]) + ' > ' + lim) + '</span>' : '')]);
     if (hasR) rows.push(['Rechte Grenze', m(PP + '(X \\ge ' + kR + ') \\approx ' + dP(suf[kR]) + ' \\le ' + lim) + (kR - 1 >= 0 ? '<span class="note">' + m(PP + '(X \\ge ' + (kR - 1) + ') \\approx ' + dP(suf[kR - 1]) + ' > ' + lim) + '</span>' : '')]);
