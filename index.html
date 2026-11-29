@@ -113,6 +113,8 @@ i.ln3{border-top:2.5px dashed var(--c4)!important}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--muted);font-size:15px;margin-bottom:6px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 9px;box-shadow:0 6px 18px rgba(0,0,0,.14);transform:translate(-50%,-100%);white-space:nowrap;font-size:14px;z-index:2}
+.kd-line{margin-top:6px}
+.sp10{display:inline-block;width:10pt}
 .pen-r{color:var(--pen-r)}
 .pen-g{color:var(--pen-g)}
 .ht-head{display:grid;grid-template-columns:repeat(3,max-content);gap:6px 3.5em;align-items:baseline;margin-top:4px}
@@ -876,7 +878,7 @@ function calcPoly() {
     let html = real.length ? resList(items, true) : '<p class="lede" style="margin-top:14px">Keine reellen Lösungen.</p>' + (items.length ? resList(items, true) : '');
     if (polyDeg === 2) {
       const [a, b, cc] = c, xs = -b / (2 * a), ys = cc - b * b / (4 * a);
-      html += '<h3 class="sub">Scheitelpunkt</h3>' + resList([['S', tex('\\left(' + TX(xs) + '\\;\\middle|\\;' + TX(ys) + '\\right)', true) + (exactTex(xs) || exactTex(ys) ? ' <span class="approx">≈ (' + esc(decFmt(xs).plain) + ' | ' + esc(decFmt(ys).plain) + ')</span>' : '')], ['Diskriminante', V(b * b - 4 * a * cc)]], true);
+      html += '<h3 class="sub">Scheitelpunkt</h3>' + resList([['S', tex('\\left(' + TX(xs) + '\\;\\middle|\\;{' + TX(ys) + '}\\right)', true) + (exactTex(xs) || exactTex(ys) ? ' <span class="approx">≈ (' + esc(decFmt(xs).plain) + ' | ' + esc(decFmt(ys).plain) + ')</span>' : '')], ['Diskriminante', V(b * b - 4 * a * cc)]], true);
     }
     out.innerHTML = html;
     drawPoly(c);
@@ -1539,7 +1541,7 @@ function kurvendiskussion(c) {
   const yT = y => TX(clean(y));
   const pt = (name, z, y, ytex) => {
     const xt = z.tex || TX(z.re), yy = ytex || yT(y);
-    let h = tex(name + '\\left(' + xt + '\\;\\middle|\\;' + yy + '\\right)', true);
+    let h = tex(name + '\\left(' + xt + '\\;\\middle|\\;{' + yy + '}\\right)', true);
     const xd = decFmt(clean(z.re)), yd = decFmt(clean(y));
     if (xt !== xd.tex || yy !== yd.tex) h += ' <span class="approx">≈ (' + esc(xd.plain) + ' | ' + esc(yd.plain) + ')</span>';
     return h;
@@ -1559,12 +1561,14 @@ function kurvendiskussion(c) {
   // Extrema und Sattelpunkte
   const ex = [];
   let nH = 0, nT = 0, nS = 0;
+  const hochs = [], tiefs = [];
   for (const z of kdRoots(fs[1])) {
     const x = z.re, y = f(0, x), t = firstNonzero(x, 2);
     if (!t) continue;
     const at = primes[t.k] + '(' + (z.tex || TX(x)) + ')';
     if (t.k % 2 === 0) {
       const hoch = t.v < 0, name = hoch ? 'H_{' + (++nH) + '}' : 'T_{' + (++nT) + '}';
+      (hoch ? hochs : tiefs).push({ y, ytex: exactAt(c, z) || yT(y), name });
       ex.push([hoch ? 'Hochpunkt' : 'Tiefpunkt', pt(name, z, y, exactAt(c, z)) + '<span class="note">' + tex(at + ' = ' + (exactAt(fs[t.k], z) || yT(t.v)) + (hoch ? ' < 0' : ' > 0')) + '</span>']);
     } else {
       ex.push(['Sattelpunkt', pt('S_{' + (++nS) + '}', z, y, exactAt(c, z)) + '<span class="note">' + tex("f''(" + (z.tex || TX(x)) + ") = 0") + ' und ' + tex(at + ' \\ne 0') + ': kein Extremum</span>']);
@@ -1599,10 +1603,30 @@ function kurvendiskussion(c) {
     const axial = ts.every(t => Math.abs(f(0, x0 + t) - f(0, x0 - t)) < 1e-9 * (scale + Math.abs(f(0, x0 + t))));
     const point = ts.every(t => Math.abs(f(0, x0 + t) + f(0, x0 - t) - 2 * y0) < 1e-9 * (scale + Math.abs(f(0, x0 + t))));
     if (axial) sy.push(['allgemein', '<span class="yes">achsensymmetrisch</span> zur Geraden ' + tex('x = ' + TX(x0)) + '<span class="note">' + tex('f(' + TX(x0) + ' + h) = f(' + TX(x0) + ' - h)') + '</span>']);
-    else if (point) sy.push(['allgemein', '<span class="yes">punktsymmetrisch</span> zum Punkt ' + tex('\\left(' + TX(x0) + '\\;\\middle|\\;' + yT(y0) + '\\right)', true) + '<span class="note">' + (n === 3 ? 'Jede kubische Funktion ist punktsymmetrisch zu ihrem Wendepunkt.' : tex('f(x_0 + h) + f(x_0 - h) = 2f(x_0)')) + '</span>']);
+    else if (point) sy.push(['allgemein', '<span class="yes">punktsymmetrisch</span> zum Punkt ' + tex('\\left(' + TX(x0) + '\\;\\middle|\\;{' + yT(y0) + '}\\right)', true) + '<span class="note">' + (n === 3 ? 'Jede kubische Funktion ist punktsymmetrisch zu ihrem Wendepunkt.' : tex('f(x_0 + h) + f(x_0 - h) = 2f(x_0)')) + '</span>']);
   }
   html += '<h3 class="sub">Symmetrie</h3>' + resList(sy);
-  return html;
+
+  // Definitionsbereich, Wertebereich, Verhalten im Unendlichen (stehen am Anfang)
+  const lead = c[0], inf = v => v > 0 ? '\\infty' : '-\\infty';
+  let wTex = null, wNote = '';
+  if (n % 2 === 1) { wTex = 'W = \\mathbb{R}'; wNote = 'Ungerader Grad: Der Graph verläuft von ' + tex(inf(-lead)) + ' nach ' + tex(inf(lead)) + ' und nimmt jeden Wert an.'; }
+  else {
+    const pool = lead > 0 ? tiefs : hochs;
+    let best = null;
+    for (const e of pool) if (!best || (lead > 0 ? e.y < best.y : e.y > best.y)) best = e;
+    if (best) {
+      wTex = lead > 0 ? 'W = \\left[' + best.ytex + ';\\, \\infty\\right[' : 'W = \\left]-\\infty;\\, ' + best.ytex + '\\right]';
+      wNote = 'Gerader Grad mit ' + (lead > 0 ? 'positivem' : 'negativem') + ' Leitkoeffizienten: globales ' + (lead > 0 ? 'Minimum' : 'Maximum') + ' im ' + (lead > 0 ? 'Tiefpunkt ' : 'Hochpunkt ') + tex(best.name) + '.';
+    }
+  }
+  const sp = '<span class="sp10"></span>';
+  const top = '<h3 class="sub">Definitionsbereich</h3><div class="kd-line">' + tex('D = \\mathbb{R}', true) + '</div>' +
+    '<h3 class="sub">Wertebereich</h3><div class="kd-line">' + (wTex ? tex(wTex, true) : 'nicht bestimmbar') + (wNote ? '<span class="note">' + wNote + '</span>' : '') + '</div>' +
+    '<h3 class="sub">Verhalten im Unendlichen</h3>' +
+    '<div class="kd-line">für ' + tex('x \\rightarrow \\infty') + ':' + sp + tex('f(x) \\rightarrow ' + inf(lead)) + '</div>' +
+    '<div class="kd-line">für ' + tex('x \\rightarrow -\\infty') + ':' + sp + tex('f(x) \\rightarrow ' + inf(n % 2 ? -lead : lead)) + '</div>';
+  return top + html;
 }
 
 /* Binomialverteilung und Hypothesentest */
