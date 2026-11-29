@@ -117,7 +117,13 @@ i.ln3{border-top:2.5px dashed var(--c4)!important}
 .sp10{display:inline-block;width:10pt}
 details.gauss{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:4px 16px 10px}
 details.gauss>summary{cursor:pointer;font-weight:700;padding:6px 0}
-.gs-step{overflow-x:auto;overflow-y:hidden;padding-block:6px}
+.gt-wrap{overflow-x:auto;margin-top:8px}
+table.gt{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.gt th,table.gt td{padding:5px 16px;text-align:center;white-space:nowrap}
+table.gt thead th{border-bottom:1.5px solid var(--ink);font-weight:400}
+table.gt tr.gt-new td{border-top:1px solid var(--ink)}
+table.gt td.rhs,table.gt th.rhs{border-left:1.5px solid var(--ink)}
+table.gt td.op,table.gt th.op{border:none!important;text-align:left;color:var(--muted);padding-left:26px}
 .gs-back{display:grid;gap:6px;margin-top:6px;overflow-x:auto}
 .pen-r{color:var(--pen-r)}
 .pen-g{color:var(--pen-g)}
@@ -1124,9 +1130,6 @@ const ROM = ['I', 'II', 'III', 'IV', 'V'];
 const rom = i => '\\mathrm{' + ROM[i] + '}';
 const oneLike = x => x instanceof Q ? Q1 : x instanceof Fl ? new Fl(1) : RF.q(Q1);
 const isConst = x => !(x instanceof RF) || (x.n.deg() <= 0 && x.d.deg() === 0);
-function augTex(A, n) {
-  return '\\left(\\begin{array}{' + 'r'.repeat(n) + '|r}' + A.map(r => r.map(x => x.tex()).join(' & ')).join(' \\\\ ') + '\\end{array}\\right)';
-}
 function rowEqTex(r, n) {
   let s = '';
   for (let j = 0; j < n; j++) {
@@ -1135,11 +1138,6 @@ function rowEqTex(r, n) {
     s += s === '' ? (neg ? '-' : '') + ct + xv(j) : (neg ? ' - ' : ' + ') + ct + xv(j);
   }
   return (s || '0') + ' = ' + r[n].tex();
-}
-function stageTex(M, ops, n) {
-  const mat = augTex(M, n);
-  if (!ops || ops.every(o => !o)) return mat;
-  return mat + '\\quad\\begin{array}{l}' + M.map((row, i) => '\\vphantom{' + row.map(x => x.tex()).join('') + '}' + (ops[i] || '')).join(' \\\\ ') + '\\end{array}';
 }
 // möglichst kleine Faktoren wie im Heft: 2·III − 3·I statt 4·III − 6·I
 function multipliers(pv, a) {
@@ -1212,7 +1210,13 @@ function gaussSteps(A0, n) {
     piv.push(c); r++;
   }
   stages.push({ M: A.map(x => x.slice()), ops: null });
-  let html = '<div class="gs-steps">' + stages.map((st, k) => '<div class="gs-step">' + tex((k ? '\\Leftrightarrow\\quad ' : '') + stageTex(st.M, st.ops, n), true) + '</div>').join('') + '</div>';
+  let html = '<div class="gt-wrap"><table class="gt"><thead><tr>' +
+    Array.from({ length: n }, (_, j) => '<th>' + tex(xv(j)) + '</th>').join('') + '<th class="rhs"></th><th class="op"></th></tr></thead><tbody>' +
+    stages.map((st, k) => st.M.map((row, i) => '<tr' + (i === 0 && k > 0 ? ' class="gt-new"' : '') + '>' +
+      row.slice(0, n).map(x => '<td>' + tex(x.tex()) + '</td>').join('') +
+      '<td class="rhs">' + tex(row[n].tex()) + '</td>' +
+      '<td class="op">' + (st.ops && st.ops[i] ? tex(st.ops[i]) : '') + '</td></tr>').join('')).join('') +
+    '</tbody></table></div>';
   html += '<p class="lede tight">Stufenform erreicht' + (r < rows ? ' (Rang ' + r + ')' : '') + '.</p>';
 
   // Rückwärtseinsetzen
