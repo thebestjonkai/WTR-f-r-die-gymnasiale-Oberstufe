@@ -198,7 +198,7 @@ footer.fine{margin-top:24px;color:var(--muted);font-size:15px;max-width:80ch}
           <button type="button" data-val="norm" aria-pressed="false">Normalverteilung</button>
         </div>
         <div id="dist-binom">
-          <p class="lede"><span data-tex="X \sim B(n;\,p)"></span>. Beim Hypothesentest ist <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter der Nullhypothese.</p>
+          <p class="lede"><span data-tex="X \sim B_{n;p}"></span>. Wahrscheinlichkeiten werden als <span data-tex="P^{n}_{p}"></span> notiert. Beim Hypothesentest ist <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter der Nullhypothese.</p>
           <div class="fields">
             <label class="fld"><span data-tex="n"></span><input id="bn" value="50"></label>
             <label class="fld"><span data-tex="p"></span><input id="bp" value="0.3"></label>
@@ -1244,10 +1244,11 @@ const AH = '\\widehat{\\alpha}';
 const setTex = (a, b) => a === b ? '\\{' + a + '\\}' : b === a + 1 ? '\\{' + a + ';\\,' + b + '\\}' : '\\{' + a + ';\\,\\dots;\\,' + b + '\\}';
 function calcBinom() {
   const out = $('#bout'), hout = $('#hout');
-  let nn, p, pmf, cum, suf;
+  let nn, p, pmf, cum, suf, PP;
   try {
     nn = evalNum($('#bn').value, 'n'); p = evalNum($('#bp').value, 'p');
     checkBinom(nn, p);
+    PP = 'P^{' + nn + '}_{' + dT(p) + '}';
     pmf = new Float64Array(nn + 1);
     for (let i = 0; i <= nn; i++) pmf[i] = binomPmf(nn, p, i);
     cum = new Float64Array(nn + 1); suf = new Float64Array(nn + 2);
@@ -1257,8 +1258,8 @@ function calcBinom() {
     const items = [];
     if (k !== null) {
       if (!Number.isInteger(k)) throw new Error('k muss eine ganze Zahl sein');
-      items.push([m('P(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
-      items.push([m('P(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
+      items.push([m(PP + '(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
+      items.push([m(PP + '(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
     }
     items.push([m('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(Math.sqrt(nn * p * (1 - p)))]);
     out.innerHTML = resList(items);
@@ -1279,7 +1280,7 @@ function calcBinom() {
     let html = resList([
       ['Nullhypothese', m('H_0\\colon ' + H[0])],
       ['Gegenhypothese', m('H_1\\colon ' + H[1])],
-      ['Testgröße', m('X \\sim B(' + nn + ';\\,' + pT + ')') + '<span class="note">' + m('X') + ': Anzahl der Treffer</span>'],
+      ['Testgröße', m('X \\sim B_{' + nn + ';\\,' + pT + '}') + '<span class="note">' + m('X') + ': Anzahl der Treffer</span>'],
       ['Signifikanzniveau', m(AH + ' = ' + aT)]
     ]);
     if (!hasL && !hasR) {
@@ -1295,8 +1296,8 @@ function calcBinom() {
       ['Ablehnungsbereich', m('\\overline{A} = ' + parts.join(' \\cup '))],
       ['Annahmebereich', accLo <= accHi ? m('A = ' + setTex(accLo, accHi)) : 'leer']
     ];
-    if (hasL) rows.push(['Linke Grenze', m('P(X \\le ' + kL + ') \\approx ' + dP(cum[kL]) + ' \\le ' + lim) + (kL + 1 <= nn ? '<span class="note">' + m('P(X \\le ' + (kL + 1) + ') \\approx ' + dP(cum[kL + 1]) + ' > ' + lim) + '</span>' : '')]);
-    if (hasR) rows.push(['Rechte Grenze', m('P(X \\ge ' + kR + ') \\approx ' + dP(suf[kR]) + ' \\le ' + lim) + (kR - 1 >= 0 ? '<span class="note">' + m('P(X \\ge ' + (kR - 1) + ') \\approx ' + dP(suf[kR - 1]) + ' > ' + lim) + '</span>' : '')]);
+    if (hasL) rows.push(['Linke Grenze', m(PP + '(X \\le ' + kL + ') \\approx ' + dP(cum[kL]) + ' \\le ' + lim) + (kL + 1 <= nn ? '<span class="note">' + m(PP + '(X \\le ' + (kL + 1) + ') \\approx ' + dP(cum[kL + 1]) + ' > ' + lim) + '</span>' : '')]);
+    if (hasR) rows.push(['Rechte Grenze', m(PP + '(X \\ge ' + kR + ') \\approx ' + dP(suf[kR]) + ' \\le ' + lim) + (kR - 1 >= 0 ? '<span class="note">' + m(PP + '(X \\ge ' + (kR - 1) + ') \\approx ' + dP(suf[kR - 1]) + ' > ' + lim) + '</span>' : '')]);
     html += resList(rows);
 
     const h0 = m('H_0\\colon ' + H[0]), h1 = m('H_1\\colon ' + H[1]);
@@ -1312,7 +1313,7 @@ function calcBinom() {
     } else {
       const cond = [hasL ? 'höchstens ' + m(kL) : null, hasR ? 'mindestens ' + m(kR) : null].filter(Boolean).join(' oder ');
       regel = nV + cond + ' Treffer, wird die Nullhypothese ' + h0 + ' verworfen und die Gegenhypothese ' + h1 + ' angenommen. Liegt die Trefferzahl zwischen ' + m(accLo) + ' und ' + m(accHi) + ' (jeweils einschließlich), wird ' + m('H_0') + ' nicht verworfen.';
-      const terms = [hasL ? 'P(X \\le ' + kL + ')' : null, hasR ? 'P(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
+      const terms = [hasL ? PP + '(X \\le ' + kL + ')' : null, hasR ? PP + '(X \\ge ' + kR + ')' : null].filter(Boolean).join(' + ');
       irrtum = 'Die Wahrscheinlichkeit, die Nullhypothese irrtümlich zu verwerfen (Fehler 1. Art), beträgt ' + m('\\alpha = ' + terms + ' \\approx ' + dP(err)) + sig;
     }
     html += '<div class="formul"><p><b>Entscheidungsregel:</b> ' + regel + '</p><p><b>Irrtumswahrscheinlichkeit:</b> ' + irrtum + '</p></div>';
