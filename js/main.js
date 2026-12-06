@@ -76,6 +76,13 @@ segInit('dist', v => {
 $('#dist-binom').addEventListener('input', debounce(calcBinom, 250));
 $('#dist-norm').addEventListener('input', debounce(calcNorm, 250));
 $('#btest').addEventListener('change', calcBinom);
+/* Fehler 2. Art: Eingabe p₁ nur bei gesetztem Haken zeigen (auch wenn der Browser den Haken wiederherstellt) */
+const syncBeta = () => ($('#bbeta-in').hidden = !$('#bbeta').checked);
+syncBeta();
+$('#bbeta').addEventListener('change', () => {
+  syncBeta();
+  calcBinom();
+});
 $('#tab-stat').addEventListener('input', debounce(calcStat, 250));
 $('#smode').addEventListener('change', calcStat);
 

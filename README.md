@@ -13,7 +13,7 @@ Schreibweise und Verfahren sind dem TI-30X Pro nachempfunden.
   - Numerischer Löser für beliebige Gleichungen
 - **Vektoren** – Skalar- und Kreuzprodukt, Beträge, Winkel, Flächen, Spatprodukt und Volumen
 - **Stochastik** – Binomialverteilung ($P^n_p$, σ, Histogramm), Hypothesentest mit Signifikanzniveau $\widehat{\alpha}$,
-  Entscheidungsregel und Irrtumswahrscheinlichkeit; Normalverteilung mit Dichtekurve
+  Entscheidungsregel, Irrtumswahrscheinlichkeit und (zuschaltbar) Fehler 2. Art β; Normalverteilung mit Dichtekurve
 - **Statistik** – Mittelwert, Standardabweichung, Quartile, lineare Regression
 
 ## Benutzung

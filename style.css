@@ -574,6 +574,12 @@ table.gt th.op {
 .ht-line {
   margin: 14px 0 0;
 }
+.ht-errhead {
+  margin-top: 20px;
+}
+.ht-errhead + .ht-alpha {
+  margin-top: 10px;
+}
 .ht-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1.25fr);
@@ -610,6 +616,25 @@ table.gt th.op {
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 4px;
+}
+.chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  font: 16px var(--f-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chk input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+#bbeta-in {
+  margin-top: 12px;
 }
 @media (max-width: 640px) {
   .ht-head {

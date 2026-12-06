@@ -63,6 +63,7 @@ function calcBinom() {
   } catch (e) {
     out.innerHTML = errBox(e);
     hout.innerHTML = '';
+    $('#beout').innerHTML = '';
     drawBinom(null);
     return;
   }
@@ -100,6 +101,9 @@ function calcBinom() {
     const hasL = kL >= 0,
       hasR = kR <= nn;
     rej = { kL: hasL ? kL : -1, kR: hasR ? kR : nn + 1 };
+    const accLo = hasL ? kL + 1 : 0,
+      accHi = hasR ? kR - 1 : nn;
+    renderBeta({ nn, p, type, accLo, accHi, pct });
 
     const title = { left: 'Linksseitiger Test', right: 'Rechtsseitiger Test', both: 'Beidseitiger Test' }[
       type
@@ -200,8 +204,6 @@ function calcBinom() {
     if (hasR) parts.push(setTex(kR, nn));
     html += '<div class="ht-A">' + tex('A = ' + parts.join(' \\cup '), true) + '</div>';
 
-    const accLo = hasL ? kL + 1 : 0,
-      accHi = hasR ? kR - 1 : nn;
     const h0 = m('H_0\\colon ' + H0),
       h1 = m('H_1\\colon ' + H1);
     const nV = 'Erhält man bei ' + m('n = ' + nn) + ' Versuchen ';
@@ -260,12 +262,87 @@ function calcBinom() {
       .filter(Boolean)
       .join(' + ');
     html +=
-      '<div class="ht-alpha">' + tex('\\alpha = ' + terms + ' \\approx ' + pct(err, 1), true) + '</div>';
+      '<p class="ht-line ht-errhead"><b>Irrtumswahrscheinlichkeit / Fehler 1. Art (Rest-Risiko):</b> ' +
+      m('H_0') +
+      ' wird verworfen, obwohl ' +
+      m('H_0') +
+      ' wahr ist.</p>' +
+      '<div class="ht-alpha">' +
+      tex('\\alpha = ' + terms + ' \\approx ' + pct(err, 1), true) +
+      '</div>';
     hout.innerHTML = html;
   } catch (e) {
     hout.innerHTML = errBox(e);
+    $('#beout').innerHTML = '';
   } finally {
     drawBinom({ nn, pmf, k: kSel, rej, PP });
+  }
+}
+
+/**
+ * Fehler 2. Art (nur bei gesetztem Haken): H_0 wird nicht verworfen, obwohl in Wahrheit p = p_1 gilt.
+ * β = P^n_{p1}(accLo ≤ X ≤ accHi), wobei accLo … accHi die Trefferzahlen außerhalb von A sind.
+ */
+function renderBeta({ nn, p, type, accLo, accHi, pct }) {
+  const box = $('#beout');
+  if (!$('#bbeta').checked) {
+    box.innerHTML = '';
+    return;
+  }
+  try {
+    const p1 = evalNum($('#bp1').value, 'p₁');
+    if (!(p1 >= 0 && p1 <= 1)) throw new Error('p₁ muss zwischen 0 und 1 liegen');
+    const inH1 = { left: p1 < p, right: p1 > p, both: p1 !== p }[type];
+    if (!inH1)
+      throw new Error(
+        'p₁ muss zur Gegenhypothese passen (' +
+          { left: 'p₁ < p', right: 'p₁ > p', both: 'p₁ ≠ p' }[type] +
+          '), sonst gibt es keinen Fehler 2. Art'
+      );
+    const P1 = 'P^{' + nn + '}_{' + dT(p1) + '}';
+    let beta = 0;
+    for (let i = accLo; i <= accHi; i++) beta += binomPmf(nn, p1, i);
+    beta = Math.min(1, Math.max(0, beta));
+    let f;
+    if (accLo === 0 && accHi === nn) f = P1 + '(0 \\le X \\le ' + nn + ') = 1';
+    else if (accLo === 0) f = P1 + '(X \\le ' + accHi + ')';
+    else if (accHi === nn) f = P1 + '(X \\ge ' + accLo + ') = 1 - ' + P1 + '(X \\le ' + (accLo - 1) + ')';
+    else
+      f =
+        P1 +
+        '(' +
+        accLo +
+        ' \\le X \\le ' +
+        accHi +
+        ') = ' +
+        P1 +
+        '(X \\le ' +
+        accHi +
+        ') - ' +
+        P1 +
+        '(X \\le ' +
+        (accLo - 1) +
+        ')';
+    const val = beta === 1 ? ' = 100\\,\\%' : ' \\approx ' + pct(beta, beta < 0.01 ? 2 : 1);
+    box.innerHTML =
+      '<p class="ht-line">' +
+      '<b>Fehler 2. Art:</b> ' +
+      m('H_0') +
+      ' wird nicht verworfen, obwohl ' +
+      m('H_0') +
+      ' falsch ist.</p>' +
+      '<p class="pen-r ht-line">Gilt ' +
+      m('p = ' + dT(p1)) +
+      ', dann ist ' +
+      m('X') +
+      ' ' +
+      m('B_{' + nn + ';\\,' + dT(p1) + '}') +
+      '-verteilt.</p>' +
+      '<div class="ht-alpha">' +
+      tex('\\beta = ' + f + val, true) +
+      '</div>';
+  } catch (e) {
+    box.innerHTML = errBox(e);
   }
 }
 

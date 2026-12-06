@@ -67,8 +67,11 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
      (rechts: `P(X \ge g) \le … \Leftrightarrow P(X \le g-1) \ge …`)
   4. Ablehnungsbereich `A = \{0, \dots, g_1\} \cup \{g_2, \dots, n\}`. Er heißt `A`, nicht `\overline{A}`; **kein** Annahmebereich
   5. Entscheidungsregel
-  6. Irrtumswahrscheinlichkeit als `\alpha = … \approx 7{,}4\,\%`
-  7. Histogramm
+  6. Überschrift „**Irrtumswahrscheinlichkeit / Fehler 1. Art (Rest-Risiko):** H_0 wird verworfen, obwohl H_0 wahr ist.“,
+     darunter `\alpha = … \approx 7{,}4\,\%`
+  7. optional per Haken „Fehler 2. Art berechnen“ mit Eingabe `p_1` (muss zu `H_1` passen):
+     „Gilt p = p_1, dann ist X B_{n;p_1}-verteilt.“ (rot), dann `\beta = P^{n}_{p_1}(…) \approx …\,\%`
+  8. Histogramm
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,
