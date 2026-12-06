@@ -30,7 +30,8 @@ function calcBinom() {
     suf,
     PP,
     kSel = null,
-    rej = null;
+    rej = null,
+    alt = null;
   try {
     nn = evalNum($('#bn').value, 'n');
     p = evalNum($('#bp').value, 'p');
@@ -103,7 +104,7 @@ function calcBinom() {
     rej = { kL: hasL ? kL : -1, kR: hasR ? kR : nn + 1 };
     const accLo = hasL ? kL + 1 : 0,
       accHi = hasR ? kR - 1 : nn;
-    renderBeta({ nn, p, type, accLo, accHi, pct });
+    alt = renderBeta({ nn, p, type, accLo, accHi, pct });
 
     const title = { left: 'Linksseitiger Test', right: 'Rechtsseitiger Test', both: 'Beidseitiger Test' }[
       type
@@ -275,19 +276,20 @@ function calcBinom() {
     hout.innerHTML = errBox(e);
     $('#beout').innerHTML = '';
   } finally {
-    drawBinom({ nn, pmf, k: kSel, rej, PP });
+    drawBinom({ nn, pmf, k: kSel, rej, PP, pT: dT(p), alt });
   }
 }
 
 /**
  * Fehler 2. Art (nur bei gesetztem Haken): H_0 wird nicht verworfen, obwohl in Wahrheit p = p_1 gilt.
  * β = P^n_{p1}(accLo ≤ X ≤ accHi), wobei accLo … accHi die Trefferzahlen außerhalb von A sind.
+ * Gibt die Verteilung unter p1 für das zweite Histogramm zurück (oder null).
  */
 function renderBeta({ nn, p, type, accLo, accHi, pct }) {
   const box = $('#beout');
   if (!$('#bbeta').checked) {
     box.innerHTML = '';
-    return;
+    return null;
   }
   try {
     const p1 = evalNum($('#bp1').value, 'p₁');
@@ -300,8 +302,10 @@ function renderBeta({ nn, p, type, accLo, accHi, pct }) {
           '), sonst gibt es keinen Fehler 2. Art'
       );
     const P1 = 'P^{' + nn + '}_{' + dT(p1) + '}';
+    const pmf1 = new Float64Array(nn + 1);
+    for (let i = 0; i <= nn; i++) pmf1[i] = binomPmf(nn, p1, i);
     let beta = 0;
-    for (let i = accLo; i <= accHi; i++) beta += binomPmf(nn, p1, i);
+    for (let i = accLo; i <= accHi; i++) beta += pmf1[i];
     beta = Math.min(1, Math.max(0, beta));
     let f;
     if (accLo === 0 && accHi === nn) f = P1 + '(0 \\le X \\le ' + nn + ') = 1';
@@ -341,8 +345,10 @@ function renderBeta({ nn, p, type, accLo, accHi, pct }) {
       '<div class="ht-alpha">' +
       tex('\\beta = ' + f + val, true) +
       '</div>';
+    return { pmf: pmf1, PP: P1, pT: dT(p1) };
   } catch (e) {
     box.innerHTML = errBox(e);
+    return null;
   }
 }
 
@@ -370,7 +376,7 @@ function calcNorm() {
             ? 'P(X \\ge ' + bt(lo) + ')'
             : 'P(' + bt(lo) + ' \\le X \\le ' + bt(hi) + ')';
     const items = [
-      ['Verteilung', m('X \\sim N(' + dT(mu) + ';\\,' + dT(sg) + '^2)')],
+      ['Verteilung', m('X') + ' ist ' + m('N(' + dT(mu) + ';\\,' + dT(sg) + '^2)') + '-verteilt'],
       [m(lab), D(hi < lo ? 0 : imp.normalcdf(lo, hi, mu, sg))]
     ];
     if (x !== null) items.push([m('\\varphi_{\\mu;\\sigma}(' + dT(x) + ')'), D(imp.normalpdf(x, mu, sg))]);

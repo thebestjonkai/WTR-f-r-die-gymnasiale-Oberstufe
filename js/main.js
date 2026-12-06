@@ -79,6 +79,10 @@ $('#btest').addEventListener('change', calcBinom);
 /* Fehler 2. Art: Eingabe p₁ nur bei gesetztem Haken zeigen (auch wenn der Browser den Haken wiederherstellt) */
 const syncBeta = () => ($('#bbeta-in').hidden = !$('#bbeta').checked);
 syncBeta();
+segInit('bview', v => {
+  binomView = v;
+  drawBinom(chartState.b);
+});
 $('#bbeta').addEventListener('change', () => {
   syncBeta();
   calcBinom();

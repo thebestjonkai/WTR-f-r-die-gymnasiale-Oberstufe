@@ -160,8 +160,8 @@
             </div>
             <div id="dist-binom">
               <p class="lede">
-                <span data-tex="X \sim B_{n;p}"></span>. Wahrscheinlichkeiten werden als
-                <span data-tex="P^{n}_{p}"></span> notiert. Beim Hypothesentest ist
+                <span data-tex="X"></span> ist <span data-tex="B_{n;p}"></span>-verteilt. Wahrscheinlichkeiten
+                werden als <span data-tex="P^{n}_{p}"></span> notiert. Beim Hypothesentest ist
                 <span data-tex="p"></span> die Trefferwahrscheinlichkeit <span data-tex="p_0"></span> unter
                 der Nullhypothese.
               </p>
@@ -198,12 +198,17 @@
                 <div id="beout"></div>
               </div>
               <h3 class="sub">Histogramm</h3>
+              <div class="seg" data-group="bview" id="bview" hidden>
+                <button type="button" data-val="overlay" aria-pressed="true">überlagert</button>
+                <button type="button" data-val="split" aria-pressed="false">untereinander</button>
+              </div>
               <div class="chart" id="bchart"></div>
+              <div class="chart" id="bchart2" hidden></div>
             </div>
             <div id="dist-norm" hidden>
               <p class="lede">
-                <span data-tex="X \sim N(\mu;\,\sigma^2)"></span>. Eine leere Grenze bedeutet
-                <span data-tex="-\infty"></span> bzw. <span data-tex="+\infty"></span>.
+                <span data-tex="X"></span> ist <span data-tex="N(\mu;\,\sigma^2)"></span>-verteilt. Eine leere
+                Grenze bedeutet <span data-tex="-\infty"></span> bzw. <span data-tex="+\infty"></span>.
               </p>
               <div class="fields">
                 <label class="fld"><span data-tex="\mu"></span><input id="nmu" value="100" /></label>

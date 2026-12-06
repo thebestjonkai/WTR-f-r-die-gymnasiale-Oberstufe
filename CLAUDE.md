@@ -29,7 +29,7 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 | `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
 | `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
 | `vektoren.js` | Vektorrechnung im Raum |
-| `diagramme.js` | SVG-Helfer, Histogramm (`drawBinom`), Dichte (`drawNorm`), ResizeObserver |
+| `diagramme.js` | SVG-Helfer, Histogramme (`drawBinom` → `binomHisto` bzw. `binomOverlay`), Dichte (`drawNorm`), ResizeObserver |
 | `kurvendiskussion.js` | Graphen von f bis f''' (`drawPoly`) und `kurvendiskussion()` |
 | `stochastik.js` | Binomialverteilung, Hypothesentest, Normalverteilung |
 | `statistik.js` | Kennwerte, Quartile, Regression |
@@ -58,7 +58,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 
-- Binomialverteilung: Wahrscheinlichkeiten als `P^{n}_{p}(X \le k)`, Verteilung als `X \sim B_{n;p}`.
+- Binomialverteilung: Wahrscheinlichkeiten als `P^{n}_{p}(X \le k)`, Verteilung immer in Worten „X ist B_{n;p}-verteilt“
+  (ebenso „X ist N(μ;σ²)-verteilt“), **nie** mit `\sim`.
 - Reiter Stochastik zeigt bei der Binomialverteilung nur `P(X = k)`, `P(X \le k)` und `\sigma`.
 - Hypothesentest in dieser Gliederung:
   1. Kopfzeile: `n`, `H_0`, „X … Anzahl der Treffer“, darunter `\widehat{\alpha}` in Prozent
@@ -71,7 +72,16 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
      darunter `\alpha = … \approx 7{,}4\,\%`
   7. optional per Haken „Fehler 2. Art berechnen“ mit Eingabe `p_1` (muss zu `H_1` passen):
      „Gilt p = p_1, dann ist X B_{n;p_1}-verteilt.“ (rot), dann `\beta = P^{n}_{p_1}(…) \approx …\,\%`
-  8. Histogramm
+  8. Histogramm; bei aktivem Fehler 2. Art Umschalter „überlagert | untereinander“ (Vorgabe: überlagert):
+     - Farben (verbindlich): Verteilung unter H_0 **orange** (`--h0`), deren Balken im Ablehnungsbereich (α) **rot**
+       (`--ha`), Verteilung unter p_1 **grün** (`--h1`), Fehler 2. Art β **dunkelblau** (`--hb`),
+       **keine** graue Hinterlegung des Ablehnungsbereichs, nur gestrichelte Grenzlinien (`--zone`)
+     - überlagert (`binomOverlay`): beide Verteilungen halbtransparent mit Umriss in einem Diagramm,
+       Grenzen von A gestrichelt; rot = α (H_0-Balken in A), dunkelblau = β (p_1-Balken außerhalb A)
+     - untereinander (`binomHisto` zweimal): zweites Histogramm für `B_{n;p_1}` direkt darunter, beide mit gleicher
+       k-Achse und gleichem Maßstab, Unterschrift „Gilt H_0: …“ bzw. „Gilt p = p_1: …“
+  - Die Histogramm-Flächen `#bchart`/`#bchart2` sind in beiden Themes **immer weiß**; dort sind die Tokens auf feste
+    helle Werte gesetzt (`style.css`, Abschnitt 5). Ohne Fehler 2. Art bleibt das Histogramm blau/orange/türkis.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,

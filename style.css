@@ -348,6 +348,95 @@ h3.case {
 .chart .bar-k {
   fill: var(--c3);
 }
+/* Histogramme der Binomialverteilung: immer weiße Fläche mit festen hellen Farben (auch im dunklen Theme) */
+#bchart,
+#bchart2 {
+  color-scheme: light;
+  --ink: #16202b;
+  --muted: #566273;
+  --line: #d2d9e1;
+  --panel: #ffffff;
+  --soft: #f2f5f8;
+  --c1: #257de0;
+  --c2: #f47230;
+  --c3: #00b894;
+  --c4: #f2a600;
+  --h0: #f47230; /* Verteilung unter H_0: orange */
+  --ha: #c1121f; /* H_0-Balken im Ablehnungsbereich (α): rot */
+  --h1: #2e9d4f; /* Verteilung unter p_1: grün */
+  --hb: #1b3a8c; /* Fehler 2. Art: dunkelblau */
+  --zone: #6b7785; /* Ablehnungsbereich: grau */
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px 8px;
+}
+#bchart:empty,
+#bchart2:empty {
+  display: none;
+}
+.chart .bar-h0 {
+  fill: var(--h0);
+}
+.chart .bar-ha {
+  fill: var(--ha);
+}
+.chart .bar-h1 {
+  fill: var(--h1);
+}
+.chart .bar-hb {
+  fill: var(--hb);
+}
+/* überlagerte („Hologramm“-)Balken: halbtransparent mit kräftigem Umriss */
+.chart .holo {
+  fill-opacity: 0.28;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.chart .holo.strong {
+  fill-opacity: 0.7;
+}
+.chart .holo.outline {
+  fill: none;
+}
+.chart .holo-0 {
+  fill: var(--h0);
+  stroke: var(--h0);
+}
+.chart .holo-a {
+  fill: var(--ha);
+  stroke: var(--ha);
+}
+.chart .holo-1 {
+  fill: var(--h1);
+  stroke: var(--h1);
+}
+.chart .holo-b {
+  fill: var(--hb);
+  stroke: var(--hb);
+}
+.chart .holo-b.strong {
+  fill-opacity: 0.8;
+}
+.chart .zone-edge {
+  stroke: var(--zone);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.chart-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.chart-cap {
+  margin: 0 0 6px;
+  font: 600 16px var(--f-body);
+  color: var(--ink);
+}
+#bchart2 {
+  margin-top: 28px;
+}
 .chart .hit {
   fill: transparent;
   cursor: crosshair;
