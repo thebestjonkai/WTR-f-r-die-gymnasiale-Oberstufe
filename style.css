@@ -1000,7 +1000,7 @@ i.ln4 {
 .axis-rng[hidden] {
   display: none;
 }
-.axis-rng input {
+.axis-rng input:not([type='checkbox']) {
   font: 15px var(--f-mono);
   width: 5.5em;
   padding: 4px 7px;
@@ -1011,4 +1011,11 @@ i.ln4 {
 }
 .fld input.slide.unset {
   opacity: 0.4;
+}
+.axis-rng input:not([type='checkbox']):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.axis-rng .chk {
+  margin: 0 0 0 8px;
 }

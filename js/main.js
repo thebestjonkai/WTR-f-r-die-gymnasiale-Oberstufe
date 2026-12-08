@@ -123,6 +123,15 @@ axisToggle('#hxauto', '#hxrng', v => {
   $('#hxa').value = v.a;
   $('#hxb').value = v.b;
 });
+/* „alle k (0 bis n)“: Felder von/bis zeigen 0 und n und sind gesperrt */
+const syncXAll = () => {
+  $('#hxa').disabled = $('#hxb').disabled = $('#hxall').checked;
+};
+syncXAll();
+$('#hxall').addEventListener('change', () => {
+  syncXAll();
+  calcHist();
+});
 axisToggle('#hyauto', '#hyrng', v => {
   $('#hym').value = Number(v.yMax.toPrecision(3));
 });

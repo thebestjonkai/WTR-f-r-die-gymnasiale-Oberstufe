@@ -428,7 +428,12 @@ function calcHist() {
     /* Achsen: automatisch oder fest auf die eingestellten Grenzen */
     let xFix = null,
       yFix = 0;
-    if (!$('#hxauto').checked) {
+    if (!$('#hxauto').checked && $('#hxall').checked) {
+      /* alle k: Achse folgt n */
+      xFix = { a: 0, b: Math.max(1, nn) };
+      $('#hxa').value = 0;
+      $('#hxb').value = xFix.b;
+    } else if (!$('#hxauto').checked) {
       const xa = evalNum($('#hxa').value, 'k-Achse von'),
         xb = evalNum($('#hxb').value, 'k-Achse bis');
       if (!Number.isInteger(xa) || !Number.isInteger(xb) || xa < 0 || xb <= xa)

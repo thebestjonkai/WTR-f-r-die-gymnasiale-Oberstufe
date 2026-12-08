@@ -107,7 +107,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
     p in Schritten von 0,01, k bis n; getippte Werte dürfen darüber hinausgehen, leeres k = Regler abgeschwächt).
     Haken „k-Achse automatisch“ / „y-Achse automatisch“ (Vorgabe an). Abgeschaltet bleibt die Achse stehen und ihre
     Grenzen erscheinen vorausgefüllt in Feldern (`xFix`, `yFix` in `drawHist`); Balken über der y-Grenze werden
-    oben abgeschnitten, k über n zählt mit P = 0.
+    oben abgeschnitten, k über n zählt mit P = 0. Bei fester k-Achse zusätzlich Haken „alle k (0 bis n)“ (`#hxall`):
+    die Achse folgt dann n, die Felder von/bis zeigen 0 und n und sind gesperrt.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,
