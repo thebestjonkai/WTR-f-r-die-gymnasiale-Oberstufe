@@ -55,6 +55,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Intervalle in deutscher Schreibweise: `\left[-3;\, \infty\right[`.
 - Farben nur über die CSS-Tokens in `style.css` (helles und dunkles Theme). Diagrammfarben `--c1` bis `--c4` sind mit dem
   Farbsehschwäche-Validator geprüft; die Ableitungen unterscheiden sich zusätzlich durch Strichmuster.
+- Alle Diagrammflächen (`.chart`: Histogramme, Normalverteilung, Kurvendiskussion) sind in beiden Themes **immer weiß**;
+  dort sind die Tokens auf feste helle Werte gesetzt (`style.css`, Abschnitt 5).
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 
@@ -82,8 +84,7 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
        Grenzen von A gestrichelt; rot = α (H_0-Balken in A), dunkelblau = β (p_1-Balken außerhalb A)
      - untereinander (`binomHisto` zweimal): zweites Histogramm für `B_{n;p_1}` direkt darunter, beide mit gleicher
        k-Achse und gleichem Maßstab, Unterschrift „Gilt H_0: …“ bzw. „Gilt p = p_1: …“
-  - Die Histogramm-Flächen `#bchart`/`#bchart2` sind in beiden Themes **immer weiß**; dort sind die Tokens auf feste
-    helle Werte gesetzt (`style.css`, Abschnitt 5). Ohne Fehler 2. Art bleibt das Histogramm blau/orange/türkis.
+  - Ohne Fehler 2. Art bleibt das Histogramm blau/orange/türkis.
   - Erwartungswert in jedem Histogramm als **violette** senkrechte Linie (`--mu`, weißer Rand) mit Beschriftung
     `μ` bzw. `μ₁`, Wert in der Legende.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.

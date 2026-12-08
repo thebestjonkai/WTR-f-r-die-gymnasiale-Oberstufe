@@ -351,10 +351,9 @@ h3.case {
 .chart .bar-k {
   fill: var(--c3);
 }
-/* Histogramme der Binomialverteilung: immer weiße Fläche mit festen hellen Farben (auch im dunklen Theme) */
-#bchart,
-#bchart2,
-#hchart {
+/* Alle Diagramme (Histogramme, Normalverteilung, Kurvendiskussion): immer weiße Fläche mit festen hellen
+   Farben, auch im dunklen Theme */
+.chart {
   color-scheme: light;
   --ink: #16202b;
   --muted: #566273;
@@ -377,9 +376,7 @@ h3.case {
   border-radius: 10px;
   padding: 12px 14px 8px;
 }
-#bchart:empty,
-#bchart2:empty,
-#hchart:empty {
+.chart:empty {
   display: none;
 }
 .chart .bar-h0 {
