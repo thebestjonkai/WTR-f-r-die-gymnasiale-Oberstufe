@@ -298,7 +298,10 @@ function binomPmf(n, p, k) {
   if (!Number.isInteger(k) || k < 0 || k > n) return 0;
   if (p === 0) return k === 0 ? 1 : 0;
   if (p === 1) return k === n ? 1 : 0;
-  if (n <= 1000) return M.combinations(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+  if (n <= 1000) {
+    const v = M.combinations(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+    if (Number.isFinite(v)) return v; // sonst Überlauf (∞ · 0): über den Logarithmus rechnen
+  }
   return Math.exp(
     lnGamma(n + 1) - lnGamma(k + 1) - lnGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log1p(-p)
   );

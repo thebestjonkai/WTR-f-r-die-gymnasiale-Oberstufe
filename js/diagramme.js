@@ -25,6 +25,15 @@ const chartW = el => {
     w = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
   return Math.max(280, Math.round(w) || 640);
 };
+/**
+ * y-Maßstab für Histogramme: Die Achse endet knapp über dem höchsten Balken (nicht erst am nächsten
+ * „runden“ Teilstrich), damit die Glocke bei jedem n und p fast die ganze Höhe ausfüllt.
+ */
+function histScale(mx) {
+  if (!(mx > 0 && Number.isFinite(mx))) return { yMax: 1, yStep: 0.2 };
+  const yMax = mx * 1.08;
+  return { yMax, yStep: niceStep(yMax / 5) };
+}
 function yGrid(m, W, ph, yMax, yStep) {
   let g = '';
   for (let v = 0; v <= yMax + yStep / 1e6; v += yStep) {
@@ -98,7 +107,7 @@ function drawBinom(d) {
   for (const f of alt ? [pmf, alt.pmf] : [pmf]) {
     let fm = 0;
     for (let i = 0; i <= nn; i++) if (f[i] > fm) fm = f[i];
-    const thr = fm * 1e-3;
+    const thr = fm * 5e-3; // Balken unter 0,5 % des Höchstwerts sind nicht mehr zu sehen
     let fa = 0,
       fb = nn;
     while (fa < nn && f[fa] < thr) fa++;
@@ -108,7 +117,9 @@ function drawBinom(d) {
     mx = Math.max(mx, fm);
   }
   const hasK = k !== null && k >= 0 && k <= nn;
-  if (hasK) {
+  /* k nur einbeziehen, wenn sein Balken sichtbar ist; sonst würde die Glocke zusammengedrückt */
+  const kOut = hasK && (k < a - 1 || k > b + 1);
+  if (hasK && !kOut) {
     a = Math.min(a, k);
     b = Math.max(b, k);
   }
@@ -138,6 +149,7 @@ function drawBinom(d) {
     nn,
     pmf,
     k: hasK && !alt ? k : null,
+    kOut,
     rej,
     PP: d.PP,
     scheme: alt ? 'h0' : null,
@@ -149,6 +161,7 @@ function drawBinom(d) {
       nn,
       pmf: alt.pmf,
       k: null,
+      kOut: false,
       rej,
       PP: alt.PP,
       scheme: 'h1',
@@ -211,8 +224,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
     ph = H - m.t - m.b,
     bw = pw / cnt;
   const gap = bw >= 8 ? 2 : bw >= 4 ? 1 : 0;
-  const yStep = niceStep((mx * 1.08) / 4),
-    yMax = Math.ceil((mx * 1.08) / yStep) * yStep;
+  const { yMax, yStep } = histScale(mx);
   const Y = v => m.t + ph - (v / yMax) * ph,
     base = m.t + ph,
     X = i => m.l + (i - a) * bw;
@@ -327,7 +339,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
 }
 
 /** Zeichnet ein Histogramm in el; frame = gemeinsamer Ausschnitt {a, b} und Höchstwert mx. */
-function binomHisto(el, { a, b, mx }, { nn, pmf, k, rej, PP, scheme, cap }) {
+function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, scheme, cap }) {
   const beta = scheme === 'h1';
   const W = chartW(el),
     H = 280,
@@ -339,8 +351,7 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, rej, PP, scheme, cap }) {
     ph = H - m.t - m.b,
     bw = pw / cnt;
   const gap = bw >= 8 ? 2 : bw >= 4 ? 1 : 0;
-  const yStep = niceStep((mx * 1.08) / 4),
-    yMax = Math.ceil((mx * 1.08) / yStep) * yStep;
+  const { yMax, yStep } = histScale(mx);
   const Y = v => m.t + ph - (v / yMax) * ph,
     base = m.t + ph;
   const inA = i => rej && (i <= rej.kL || i >= rej.kR);
@@ -427,7 +438,14 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, rej, PP, scheme, cap }) {
           ]
         : [['background:var(--c1)', 'übrige Werte']];
   if (hasA && !scheme) leg.unshift(['background:var(--c2)', 'Ablehnungsbereich ' + tex('A')]);
-  if (hasK) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
+  if (hasK && !kOut) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
+  const note = kOut
+    ? '<p class="chart-note">' +
+      tex('X = ' + k) +
+      ' liegt außerhalb des Ausschnitts (' +
+      tex(PP + '(X = ' + k + ') \\approx ' + dT(pmf[k])) +
+      ').</p>'
+    : '';
   el.innerHTML =
     cap +
     legendHtml(leg) +
@@ -443,7 +461,8 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, rej, PP, scheme, cap }) {
     nn +
     '">' +
     g +
-    '</svg>';
+    '</svg>' +
+    note;
   const svg = el.querySelector('svg'),
     hit = el.querySelector('.hit');
   let last = null;
