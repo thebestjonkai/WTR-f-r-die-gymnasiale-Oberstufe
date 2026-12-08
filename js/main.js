@@ -72,7 +72,9 @@ const debouncedVec = debounce(calcVec, 220);
 segInit('dist', v => {
   $('#dist-binom').hidden = v !== 'binom';
   $('#dist-norm').hidden = v !== 'norm';
+  $('#dist-hist').hidden = v !== 'hist';
 });
+$('#dist-hist').addEventListener('input', debounce(calcHist, 250));
 $('#dist-binom').addEventListener('input', debounce(calcBinom, 250));
 $('#dist-norm').addEventListener('input', debounce(calcNorm, 250));
 $('#btest').addEventListener('change', calcBinom);
@@ -97,6 +99,7 @@ function recalcTools() {
   calcNum();
   calcVec();
   calcBinom();
+  calcHist();
   calcNorm();
   calcStat();
 }

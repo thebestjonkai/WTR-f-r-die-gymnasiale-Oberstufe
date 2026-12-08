@@ -353,6 +353,25 @@ function renderBeta({ nn, p, type, accLo, accHi, pct }) {
   }
 }
 
+/** Reiter „Histogramm“: nur das Histogramm von B_{n;p}, ohne Hypothesentest. */
+function calcHist() {
+  const out = $('#hiout');
+  try {
+    const nn = evalNum($('#hn').value, 'n'),
+      p = evalNum($('#hp').value, 'p');
+    checkBinom(nn, p);
+    const k = evalNum($('#hk').value, 'k', true);
+    if (k !== null && !Number.isInteger(k)) throw new Error('k muss eine ganze Zahl sein');
+    const pmf = new Float64Array(nn + 1);
+    for (let i = 0; i <= nn; i++) pmf[i] = binomPmf(nn, p, i);
+    out.innerHTML = '';
+    drawHist({ nn, pmf, k, PP: 'P^{' + nn + '}_{' + dT(p) + '}', mu: nn * p });
+  } catch (e) {
+    out.innerHTML = errBox(e);
+    drawHist(null);
+  }
+}
+
 /* Normalverteilung */
 /** Normalverteilung: Wahrscheinlichkeit, Dichte, Quantil, σ-Regeln. */
 function calcNorm() {

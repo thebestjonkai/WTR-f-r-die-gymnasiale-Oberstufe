@@ -353,7 +353,8 @@ h3.case {
 }
 /* Histogramme der Binomialverteilung: immer weiße Fläche mit festen hellen Farben (auch im dunklen Theme) */
 #bchart,
-#bchart2 {
+#bchart2,
+#hchart {
   color-scheme: light;
   --ink: #16202b;
   --muted: #566273;
@@ -377,7 +378,8 @@ h3.case {
   padding: 12px 14px 8px;
 }
 #bchart:empty,
-#bchart2:empty {
+#bchart2:empty,
+#hchart:empty {
   display: none;
 }
 .chart .bar-h0 {

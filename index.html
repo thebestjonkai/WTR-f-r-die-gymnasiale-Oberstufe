@@ -157,6 +157,7 @@
             <div class="seg" data-group="dist">
               <button type="button" data-val="binom" aria-pressed="true">Binomialverteilung</button>
               <button type="button" data-val="norm" aria-pressed="false">Normalverteilung</button>
+              <button type="button" data-val="hist" aria-pressed="false">Histogramm</button>
             </div>
             <div id="dist-binom">
               <p class="lede">
@@ -228,6 +229,20 @@
               </div>
               <div class="chart" id="nchart"></div>
               <div id="normout"></div>
+            </div>
+            <div id="dist-hist" hidden>
+              <p class="lede">
+                Histogramm der Binomialverteilung: <span data-tex="X"></span> ist
+                <span data-tex="B_{n;p}"></span>-verteilt. Ein eingetragenes <span data-tex="k"></span> wird
+                hervorgehoben, das Feld darf leer bleiben.
+              </p>
+              <div class="fields">
+                <label class="fld"><span data-tex="n"></span><input id="hn" value="20" /></label>
+                <label class="fld"><span data-tex="p"></span><input id="hp" value="0.3" /></label>
+                <label class="fld"><span data-tex="k"></span><input id="hk" value="" /></label>
+              </div>
+              <div id="hiout"></div>
+              <div class="chart" id="hchart"></div>
             </div>
           </div>
 

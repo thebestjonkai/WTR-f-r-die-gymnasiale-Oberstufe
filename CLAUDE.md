@@ -29,9 +29,9 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 | `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
 | `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
 | `vektoren.js` | Vektorrechnung im Raum |
-| `diagramme.js` | SVG-Helfer, Histogramme (`drawBinom` → `binomHisto` bzw. `binomOverlay`), Dichte (`drawNorm`), ResizeObserver |
+| `diagramme.js` | SVG-Helfer, Histogramme (`binomFrame` für Ausschnitt/Maßstab; `drawBinom` → `binomHisto` bzw. `binomOverlay`; `drawHist`), Dichte (`drawNorm`), ResizeObserver |
 | `kurvendiskussion.js` | Graphen von f bis f''' (`drawPoly`) und `kurvendiskussion()` |
-| `stochastik.js` | Binomialverteilung, Hypothesentest, Normalverteilung |
+| `stochastik.js` | Binomialverteilung, Hypothesentest, Histogramm (`calcHist`), Normalverteilung |
 | `statistik.js` | Kennwerte, Quartile, Regression |
 | `main.js` | Verdrahtung der Reiter/Schalter und erster Durchlauf (`recalcTools`) |
 
@@ -61,6 +61,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Binomialverteilung: Wahrscheinlichkeiten als `P^{n}_{p}(X \le k)`, Verteilung immer in Worten „X ist B_{n;p}-verteilt“
   (ebenso „X ist N(μ;σ²)-verteilt“), **nie** mit `\sim`.
 - Reiter Stochastik zeigt bei der Binomialverteilung nur `P(X = k)`, `P(X \le k)`, `\mu = n \cdot p` und `\sigma`.
+- Reiter Stochastik hat die Unterreiter Binomialverteilung, Normalverteilung und Histogramm. „Histogramm“ zeigt nur das
+  Histogramm von `B_{n;p}` (Eingaben n, p, k optional), ohne Hypothesentest.
 - Hypothesentest in dieser Gliederung:
   1. Kopfzeile: `n`, `H_0`, „X … Anzahl der Treffer“, darunter `\widehat{\alpha}` in Prozent
   2. rot: „Gilt H_0, dann ist X B_{n;p}-verteilt.“

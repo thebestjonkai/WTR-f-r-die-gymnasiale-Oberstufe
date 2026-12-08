@@ -73,6 +73,11 @@ function muMark(x, top, base, lab) {
     '</text>'
   );
 }
+/** μ für die Legende: glatte Werte genau (12,5), sonst auf zwei Nachkommastellen gerundet (≈ 16,67). */
+const muTex = (mu, lab) =>
+  Math.abs(mu * 100 - Math.round(mu * 100)) < 1e-9
+    ? lab + ' = ' + dT(mu)
+    : lab + ' \\approx ' + mu.toFixed(2).replace('.', '{,}');
 const muSw = 'width:3px;height:14px;border-radius:1px;background:var(--mu);vertical-align:-2px';
 function legendHtml(items) {
   return items.length < 2
@@ -101,27 +106,14 @@ function hideTip(el) {
 }
 
 /**
- * Histogramm der Binomialverteilung; k türkis, Ablehnungsbereich A orange.
- * Mit d.alt (Fehler 2. Art) zusätzlich ein zweites Histogramm für B_{n;p1} direkt darunter,
- * mit gleicher k-Achse und gleichem Maßstab, damit sich beide Verteilungen vergleichen lassen.
+ * Gemeinsamer Ausschnitt {a, b} und Höchstwert mx für eine oder mehrere Verteilungen auf 0 … nn.
+ * Unsichtbare Ränder fallen weg, damit die Glocke bei jedem n und p das Diagramm füllt.
  */
-function drawBinom(d) {
-  const el = $('#bchart'),
-    el2 = $('#bchart2');
-  chartState.b = d;
-  if (!d || !d.pmf) {
-    el.innerHTML = '';
-    el2.innerHTML = '';
-    el2.hidden = true;
-    $('#bview').hidden = true;
-    return;
-  }
-  const { nn, pmf, k, rej, alt, mu } = d;
-  /* gemeinsamer Ausschnitt und Maßstab über beide Verteilungen */
+function binomFrame(nn, pmfs, k, rej) {
   let a = nn,
     b = 0,
     mx = 0;
-  for (const f of alt ? [pmf, alt.pmf] : [pmf]) {
+  for (const f of pmfs) {
     let fm = 0;
     for (let i = 0; i <= nn; i++) if (f[i] > fm) fm = f[i];
     const thr = fm * 5e-3; // Balken unter 0,5 % des Höchstwerts sind nicht mehr zu sehen
@@ -144,9 +136,51 @@ function drawBinom(d) {
     if (rej.kL >= 0) a = Math.min(a, rej.kL);
     if (rej.kR <= nn) b = Math.max(b, rej.kR);
   }
-  a = Math.max(0, a - 1);
-  b = Math.min(nn, b + 1);
-  const frame = { a, b, mx };
+  return { frame: { a: Math.max(0, a - 1), b: Math.min(nn, b + 1), mx }, hasK, kOut };
+}
+
+/** Reiter „Histogramm“: Binomialverteilung allein, ohne Hypothesentest (k optional türkis). */
+function drawHist(d) {
+  const el = $('#hchart');
+  chartState.h = d;
+  if (!d || !d.pmf) {
+    el.innerHTML = '';
+    return;
+  }
+  const { nn, pmf, k, PP, mu } = d;
+  const { frame, hasK, kOut } = binomFrame(nn, [pmf], k, null);
+  binomHisto(el, frame, {
+    nn,
+    pmf,
+    k: hasK ? k : null,
+    kOut,
+    rej: null,
+    PP,
+    mu,
+    muLab: 'μ',
+    scheme: null,
+    cap: ''
+  });
+}
+
+/**
+ * Histogramm der Binomialverteilung; k türkis, Ablehnungsbereich A orange.
+ * Mit d.alt (Fehler 2. Art) zusätzlich ein zweites Histogramm für B_{n;p1} direkt darunter,
+ * mit gleicher k-Achse und gleichem Maßstab, damit sich beide Verteilungen vergleichen lassen.
+ */
+function drawBinom(d) {
+  const el = $('#bchart'),
+    el2 = $('#bchart2');
+  chartState.b = d;
+  if (!d || !d.pmf) {
+    el.innerHTML = '';
+    el2.innerHTML = '';
+    el2.hidden = true;
+    $('#bview').hidden = true;
+    return;
+  }
+  const { nn, pmf, k, rej, alt, mu } = d;
+  const { frame, hasK, kOut } = binomFrame(nn, alt ? [pmf, alt.pmf] : [pmf], k, rej);
   $('#bview').hidden = !alt;
   if (alt && binomView === 'overlay') {
     el2.hidden = true;
@@ -300,7 +334,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
     ['background:var(--ha)', 'Fehler 1. Art ' + tex('\\alpha')],
     [sw('--h1'), 'Gilt ' + tex('p = ' + h1.pT) + ': ' + dist(h1.pT)],
     ['background:var(--hb)', 'Fehler 2. Art ' + tex('\\beta')],
-    [muSw, 'Erwartungswerte ' + tex('\\mu = ' + dT(h0.mu)) + ', ' + tex('\\mu_1 = ' + dT(h1.mu))]
+    [muSw, 'Erwartungswerte ' + tex(muTex(h0.mu, '\\mu')) + ', ' + tex(muTex(h1.mu, '\\mu_1'))]
   ];
   el.innerHTML =
     legendHtml(leg) +
@@ -460,10 +494,10 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu, muLab, sc
               'Fehler 2. Art ' + tex('\\beta') + ' (' + tex('H_0') + ' nicht verworfen)'
             ]
           ]
-        : [['background:var(--c1)', 'übrige Werte']];
+        : [['background:var(--c1)', (hasK && !kOut) || hasA ? 'übrige Werte' : tex(PP + '(X = k)')]];
   if (hasA && !scheme) leg.unshift(['background:var(--c2)', 'Ablehnungsbereich ' + tex('A')]);
   if (hasK && !kOut) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
-  leg.push([muSw, 'Erwartungswert ' + tex((muLab === 'μ' ? '\\mu' : '\\mu_1') + ' = ' + dT(mu))]);
+  leg.push([muSw, 'Erwartungswert ' + tex(muTex(mu, muLab === 'μ' ? '\\mu' : '\\mu_1'))]);
   const note = kOut
     ? '<p class="chart-note">' +
       tex('X = ' + k) +
@@ -670,12 +704,14 @@ if (typeof ResizeObserver !== 'undefined') {
       if (!w || en.target.dataset.w === String(w)) continue;
       en.target.dataset.w = w;
       if ((id === 'bchart' || id === 'bchart2') && chartState.b) drawBinom(chartState.b);
+      if (id === 'hchart' && chartState.h) drawHist(chartState.h);
       if (id === 'nchart' && chartState.n) drawNorm(chartState.n);
       if (id === 'pchart' && chartState.p) drawPoly(chartState.p);
     }
   });
   ro.observe($('#bchart'));
   ro.observe($('#bchart2'));
+  ro.observe($('#hchart'));
   ro.observe($('#nchart'));
   ro.observe($('#pchart'));
 }
