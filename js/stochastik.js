@@ -365,7 +365,7 @@ function calcHist() {
     const pmf = new Float64Array(nn + 1);
     for (let i = 0; i <= nn; i++) pmf[i] = binomPmf(nn, p, i);
     out.innerHTML = '';
-    drawHist({ nn, pmf, k, PP: 'P^{' + nn + '}_{' + dT(p) + '}', mu: nn * p });
+    drawHist({ nn, pmf, k, PP: 'P^{' + nn + '}_{' + dT(p) + '}', mu: $('#hmu').checked ? nn * p : null });
   } catch (e) {
     out.innerHTML = errBox(e);
     drawHist(null);
