@@ -165,6 +165,9 @@ header.top p {
   overflow: hidden;
   margin-bottom: 14px;
 }
+.seg[hidden] {
+  display: none;
+}
 .seg button {
   all: unset;
   cursor: pointer;
@@ -366,6 +369,7 @@ h3.case {
   --h1: #2e9d4f; /* Verteilung unter p_1: grün */
   --hb: #1b3a8c; /* Fehler 2. Art: dunkelblau */
   --zone: #6b7785; /* Ablehnungsbereich: grau */
+  --mu: #8e24aa; /* Erwartungswert: violett */
   color: var(--ink);
   background: #ffffff;
   border: 1px solid var(--line);
@@ -418,6 +422,20 @@ h3.case {
 }
 .chart .holo-b.strong {
   fill-opacity: 0.8;
+}
+.chart .mu-line {
+  stroke: var(--mu);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.chart .mu-halo {
+  stroke: #ffffff;
+  stroke-width: 6;
+  pointer-events: none;
+}
+.chart .mu-lab {
+  fill: var(--mu);
+  font: italic 600 15px var(--f-body);
 }
 .chart .zone-edge {
   stroke: var(--zone);

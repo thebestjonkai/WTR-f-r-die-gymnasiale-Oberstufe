@@ -60,7 +60,7 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 
 - Binomialverteilung: Wahrscheinlichkeiten als `P^{n}_{p}(X \le k)`, Verteilung immer in Worten „X ist B_{n;p}-verteilt“
   (ebenso „X ist N(μ;σ²)-verteilt“), **nie** mit `\sim`.
-- Reiter Stochastik zeigt bei der Binomialverteilung nur `P(X = k)`, `P(X \le k)` und `\sigma`.
+- Reiter Stochastik zeigt bei der Binomialverteilung nur `P(X = k)`, `P(X \le k)`, `\mu = n \cdot p` und `\sigma`.
 - Hypothesentest in dieser Gliederung:
   1. Kopfzeile: `n`, `H_0`, „X … Anzahl der Treffer“, darunter `\widehat{\alpha}` in Prozent
   2. rot: „Gilt H_0, dann ist X B_{n;p}-verteilt.“
@@ -82,6 +82,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
        k-Achse und gleichem Maßstab, Unterschrift „Gilt H_0: …“ bzw. „Gilt p = p_1: …“
   - Die Histogramm-Flächen `#bchart`/`#bchart2` sind in beiden Themes **immer weiß**; dort sind die Tokens auf feste
     helle Werte gesetzt (`style.css`, Abschnitt 5). Ohne Fehler 2. Art bleibt das Histogramm blau/orange/türkis.
+  - Erwartungswert in jedem Histogramm als **violette** senkrechte Linie (`--mu`, weißer Rand) mit Beschriftung
+    `μ` bzw. `μ₁`, Wert in der Legende.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,

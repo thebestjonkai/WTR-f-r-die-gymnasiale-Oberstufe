@@ -59,6 +59,7 @@ function calcBinom() {
       items.push([m(PP + '(X = ' + k + ')'), D(k >= 0 && k <= nn ? pmf[k] : 0)]);
       items.push([m(PP + '(X \\le ' + k + ')'), D(k < 0 ? 0 : cum[Math.min(nn, k)])]);
     }
+    items.push([m('\\mu = n \\cdot p'), V(nn * p)]);
     items.push([m('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(Math.sqrt(nn * p * (1 - p)))]);
     out.innerHTML = resList(items);
   } catch (e) {
@@ -276,7 +277,7 @@ function calcBinom() {
     hout.innerHTML = errBox(e);
     $('#beout').innerHTML = '';
   } finally {
-    drawBinom({ nn, pmf, k: kSel, rej, PP, pT: dT(p), alt });
+    drawBinom({ nn, pmf, k: kSel, rej, PP, pT: dT(p), alt, mu: nn * p });
   }
 }
 
@@ -345,7 +346,7 @@ function renderBeta({ nn, p, type, accLo, accHi, pct }) {
       '<div class="ht-alpha">' +
       tex('\\beta = ' + f + val, true) +
       '</div>';
-    return { pmf: pmf1, PP: P1, pT: dT(p1) };
+    return { pmf: pmf1, PP: P1, pT: dT(p1), mu: nn * p1 };
   } catch (e) {
     box.innerHTML = errBox(e);
     return null;
