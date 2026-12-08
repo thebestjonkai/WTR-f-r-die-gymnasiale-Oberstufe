@@ -1019,3 +1019,89 @@ i.ln4 {
 .axis-rng .chk {
   margin: 0 0 0 8px;
 }
+
+/* Bildschirmtastatur für Term-Felder (js/tastatur.js), nach Art des GeoGebra-Rechners */
+.kb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--soft);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+  padding: 6px 8px 10px;
+}
+.kb[hidden] {
+  display: none;
+}
+.kb-head,
+.kb-body {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  gap: 6px;
+}
+.kb-head {
+  margin-bottom: 6px;
+}
+.kb button {
+  font: 17px var(--f-body);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 40px;
+  padding: 0 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kb button:active {
+  background: var(--line);
+}
+.kb-head button {
+  border: none;
+  background: none;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.kb-head button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
+}
+.kb-head .kb-close {
+  margin-left: auto;
+}
+.kb-keys {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(8, 1fr);
+}
+.kb-fn {
+  grid-template-columns: repeat(4, 1fr);
+}
+.kb-abc {
+  grid-template-columns: repeat(10, 1fr);
+}
+.kb-keys .n {
+  font-weight: 700;
+}
+.kb-keys .op {
+  background: var(--bg);
+}
+.kb-ctl {
+  display: grid;
+  gap: 5px;
+  width: 15%;
+  max-width: 90px;
+}
+.kb-ctl .kb-enter {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}

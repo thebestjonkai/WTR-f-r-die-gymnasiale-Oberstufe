@@ -53,10 +53,10 @@
               Funktionswert 0 werden markiert.
             </p>
             <div class="fields wide">
-              <label class="fld"><span>f(x) =</span><input id="tf" value="x^3 - 3x^2 + 2" /></label>
+              <label class="fld"><span>f(x) =</span><input id="tf" data-kb value="x^3 - 3x^2 + 2" /></label>
               <label class="fld"
                 ><span>g(x) = <em>(optional)</em></span
-                ><input id="tg" value="d/dx(x^3 - 3x^2 + 2, x)"
+                ><input id="tg" data-kb value="d/dx(x^3 - 3x^2 + 2, x)"
               /></label>
             </div>
             <div class="fields" style="margin-top: 10px">
@@ -80,12 +80,14 @@
             <div id="eq-poly">
               <p class="lede">
                 Nullstellen von Polynomen bis Grad 4. Rationale Lösungen und Wurzelausdrücke werden exakt
-                angegeben.
+                angegeben. Unter „Term“ lässt sich das Polynom frei eingeben, z. B.
+                <code>(x-1)(x+2)^2</code> oder <code>x^3 = 2x - 1</code>.
               </p>
               <div class="seg" data-group="deg">
                 <button type="button" data-val="2" aria-pressed="true">Grad 2</button>
                 <button type="button" data-val="3" aria-pressed="false">Grad 3</button>
                 <button type="button" data-val="4" aria-pressed="false">Grad 4</button>
+                <button type="button" data-val="term" aria-pressed="false">Term</button>
               </div>
               <div class="fields" id="pfields"></div>
               <div class="eqprev" id="pprev"></div>
@@ -149,7 +151,7 @@
               </p>
               <div class="fields wide">
                 <label class="fld span-all"
-                  ><span>Gleichung</span><input id="neq" value="e^x = 3 - x^2"
+                  ><span>Gleichung</span><input id="neq" data-kb value="e^x = 3 - x^2"
                 /></label>
               </div>
               <div class="fields" style="margin-top: 10px">
@@ -375,6 +377,7 @@
     <script src="js/kurvendiskussion.js"></script>
     <script src="js/stochastik.js"></script>
     <script src="js/statistik.js"></script>
+    <script src="js/tastatur.js"></script>
     <script src="js/main.js"></script>
   </body>
 </html>

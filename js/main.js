@@ -32,7 +32,7 @@ segInit('eqmode', v => {
   ['poly', 'lgs', 'num'].forEach(k => ($('#eq-' + k).hidden = k !== v));
 });
 segInit('deg', v => {
-  polyDeg = +v;
+  polyDeg = v === 'term' ? v : +v;
   buildPolyFields();
   calcPoly();
 });

@@ -26,7 +26,7 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 | `02-mathe-kern.js` | math.js-Instanz `M`, eigene Funktionen (Winkelmodus, `log`, `root`, `nCr`, `d/dx`, `∫`, `Σ`, Verteilungen), `preprocess()`, `germanError()` |
 | `03-werkzeug-hilfen.js` | `evalNum`, `compileFn`, `resList`, `errBox`, `debounce` |
 | `tabelle.js` | Wertetabelle |
-| `polynom.js` | `polySolve` (exakte Nullstellen), `calcPoly` |
+| `polynom.js` | `polySolve` (exakte Nullstellen), `polyFromTerm` (freie Eingabe per Interpolation), `calcPoly` |
 | `lgs.js` | Zahlklassen `Q`, `Fl`, `Poly`, `RF`; `solveSystem`, `chooseFree`, `calcLgs` |
 | `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
 | `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
@@ -35,6 +35,7 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 | `kurvendiskussion.js` | Graphen von f bis f''' und Stammfunktion F (`drawPoly`, Auswahl per Haken `#pshow`) und `kurvendiskussion()` |
 | `stochastik.js` | Binomialverteilung, Hypothesentest, Histogramm (`calcHist`), Normalverteilung |
 | `statistik.js` | Kennwerte, Quartile, Regression |
+| `tastatur.js` | Bildschirmtastatur (GeoGebra-artig) für Felder mit Attribut `data-kb` |
 | `main.js` | Verdrahtung der Reiter/Schalter und erster Durchlauf (`recalcTools`) |
 
 Neue Funktionen kommen in die Datei des passenden Werkzeugs. Helfer, die mehrere Werkzeuge brauchen,

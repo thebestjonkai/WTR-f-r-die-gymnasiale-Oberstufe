@@ -10,9 +10,22 @@
 
 /* Polynom */
 const sup = p => ({ 0: '', 1: '', 2: '²', 3: '³', 4: '⁴' })[p];
-const polyVals = { 2: ['1', '-2', '-2'], 3: ['1', '-2', '-5', '6'], 4: ['1', '0', '-5', '0', '4'] };
+const polyVals = {
+  2: ['1', '-2', '-2'],
+  3: ['1', '-2', '-5', '6'],
+  4: ['1', '0', '-5', '0', '4'],
+  term: ['(x - 1)(x + 2)^2']
+};
 let polyDeg = 2;
 function buildPolyFields() {
+  $('#pfields').classList.toggle('wide', polyDeg === 'term');
+  if (polyDeg === 'term') {
+    $('#pfields').innerHTML =
+      '<label class="fld span-all"><span>Term oder Gleichung in x</span><input id="pc0" data-kb value="' +
+      esc(polyVals.term[0]) +
+      '"></label>';
+    return;
+  }
   $('#pfields').innerHTML = polyVals[polyDeg]
     .map((v, i) => {
       const p = polyDeg - i;
@@ -221,12 +234,48 @@ function polySolve(coef) {
   roots.sort((a, b) => (a.im !== 0) - (b.im !== 0) || a.re - b.re || a.im - b.im);
   return { roots };
 }
+/** Koeffizienten (höchste Potenz zuerst) eines frei eingegebenen Polynoms bis Grad 4, per Interpolation. */
+function polyFromTerm(str) {
+  const parts = str.split('=');
+  if (parts.length > 2) throw new Error('Nur ein Gleichheitszeichen erlaubt');
+  if (parts.some(t => !t.trim())) throw new Error('Term fehlt');
+  const fs = parts.map(t => compileFn(t, 'Term'));
+  const f = parts.length === 2 ? x => fs[0](x) - fs[1](x) : fs[0];
+  // Interpolation durch x = -2 … 2 (Vandermonde, Gauß mit Spaltenpivot), Koeffizienten aufsteigend
+  const A = [-2, -1, 0, 1, 2].map(x => [1, x, x * x, x ** 3, x ** 4, f(x)]);
+  if (A.some(r => !isFinite(r[5]))) throw new Error('Term ist für x = −2 … 2 nicht überall definiert');
+  for (let i = 0; i < 5; i++) {
+    let m = i;
+    for (let r = i + 1; r < 5; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    [A[i], A[m]] = [A[m], A[i]];
+    for (let r = 0; r < 5; r++)
+      if (r !== i) {
+        const k = A[r][i] / A[i][i];
+        for (let j = i; j < 6; j++) A[r][j] -= k * A[i][j];
+      }
+  }
+  let c = A.map((r, i) => r[5] / r[i]);
+  const big = Math.max(...c.map(Math.abs), 1e-300);
+  c = c.map(v => (Math.abs(v) < 1e-11 * big ? 0 : v)).reverse();
+  const p = x => c.reduce((s, a) => s * x + a, 0);
+  for (const x of [-13.1, -3.7, -0.43, 0.61, 2.9, 9.7, 31.7]) {
+    const y = f(x);
+    if (!(Math.abs(y - p(x)) <= 1e-7 * Math.max(1, Math.abs(y))))
+      throw new Error('Der Term ist kein Polynom bis Grad 4');
+  }
+  while (c.length > 1 && c[0] === 0) c.shift();
+  if (c.length < 2) throw new Error('Der Term enthält kein x');
+  return c;
+}
 /** Reiter Polynom: Eingaben lesen, lösen, Graph und Kurvendiskussion zeichnen. */
 function calcPoly() {
   const out = $('#pout'),
     prev = $('#pprev');
   try {
-    const c = polyVals[polyDeg].map((s, i) => evalNum(s, 'abcde'[i]));
+    const c =
+      polyDeg === 'term'
+        ? polyFromTerm(polyVals.term[0])
+        : polyVals[polyDeg].map((s, i) => evalNum(s, 'abcde'[i]));
     if (c[0] === 0) throw new Error('Der Leitkoeffizient a darf nicht 0 sein');
     prev.innerHTML = tex(polyTex(c), true);
     const res = polySolve(c);
@@ -271,7 +320,7 @@ function calcPoly() {
       ? resList(items, true)
       : '<p class="lede" style="margin-top:14px">Keine reellen Lösungen.</p>' +
         (items.length ? resList(items, true) : '');
-    if (polyDeg === 2) {
+    if (c.length === 3) {
       const [a, b, cc] = c,
         xs = -b / (2 * a),
         ys = cc - (b * b) / (4 * a);
