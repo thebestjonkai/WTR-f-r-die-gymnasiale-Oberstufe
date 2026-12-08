@@ -29,8 +29,8 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 | `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
 | `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
 | `vektoren.js` | Vektorrechnung im Raum |
-| `diagramme.js` | SVG-Helfer, Histogramme (`binomFrame` für Ausschnitt/Maßstab; `drawBinom` → `binomHisto` bzw. `binomOverlay`; `drawHist`), Dichte (`drawNorm`), ResizeObserver |
-| `kurvendiskussion.js` | Graphen von f bis f''' (`drawPoly`) und `kurvendiskussion()` |
+| `diagramme.js` | SVG-Helfer, Histogramme (`binomFrame` für Ausschnitt/Maßstab; `drawBinom` → `binomHisto` bzw. `binomOverlay`; `drawHist`), Dichte (`drawNorm`), Herunterladen (`chartDownloads`: CSV/SVG/PNG), ResizeObserver |
+| `kurvendiskussion.js` | Graphen von f bis f''' und Stammfunktion F (`drawPoly`, Auswahl per Haken `#pshow`) und `kurvendiskussion()` |
 | `stochastik.js` | Binomialverteilung, Hypothesentest, Histogramm (`calcHist`), Normalverteilung |
 | `statistik.js` | Kennwerte, Quartile, Regression |
 | `main.js` | Verdrahtung der Reiter/Schalter und erster Durchlauf (`recalcTools`) |
@@ -57,6 +57,10 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   Farbsehschwäche-Validator geprüft; die Ableitungen unterscheiden sich zusätzlich durch Strichmuster.
 - Alle Diagrammflächen (`.chart`: Histogramme, Normalverteilung, Kurvendiskussion) sind in beiden Themes **immer weiß**;
   dort sind die Tokens auf feste helle Werte gesetzt (`style.css`, Abschnitt 5).
+- Jedes Diagramm bekommt am Ende der Zeichenfunktion `chartDownloads(el, name, rows)`: Knöpfe CSV (Semikolon,
+  Dezimalkomma, für deutsches Excel), SVG (Stile eingebettet, Legende als Unicode-Text) und PNG (doppelte Auflösung).
+- Kurvendiskussion: Haken für F (Stammfunktion mit `C = 0`, Vorgabe aus), f, f', f'', f''' (Vorgabe an).
+  F ist violett (`--c5`) strich-punkt-punkt; der x-/y-Bereich richtet sich nur nach den gewählten Graphen.
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 

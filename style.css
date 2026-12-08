@@ -25,6 +25,7 @@
   --c2: #f47230;
   --c3: #00b894;
   --c4: #f2a600;
+  --c5: #8e24aa;
   --pen-r: #d21414;
   --pen-g: #289628;
   --f-body: 'KaTeX_Main', 'Latin Modern Roman', 'CMU Serif', 'Cambria', 'Times New Roman', serif;
@@ -47,6 +48,7 @@
     --c2: #e76624;
     --c3: #00a888;
     --c4: #d28e05;
+    --c5: #b768d4;
     --pen-r: #ff7b72;
     --pen-g: #5fcf5f;
   }
@@ -66,6 +68,7 @@
   --c2: #e76624;
   --c3: #00a888;
   --c4: #d28e05;
+  --c5: #b768d4;
   --pen-r: #ff7b72;
   --pen-g: #5fcf5f;
 }
@@ -364,6 +367,7 @@ h3.case {
   --c2: #f47230;
   --c3: #00b894;
   --c4: #f2a600;
+  --c5: #8e24aa; /* Stammfunktion F: violett */
   --h0: #f47230; /* Verteilung unter H_0: orange */
   --ha: #c1121f; /* H_0-Balken im Ablehnungsbereich (α): rot */
   --h1: #2e9d4f; /* Verteilung unter p_1: grün */
@@ -866,4 +870,49 @@ footer.fine {
   * {
     transition: none !important;
   }
+}
+.chart .fn4 {
+  stroke: var(--c5);
+  stroke-dasharray: 14 4 3 4 3 4;
+}
+.chart .fd4 {
+  fill: var(--c5);
+}
+i.ln4 {
+  border-top: 2.5px dashed var(--c5) !important;
+}
+/* Kurvendiskussion: Auswahl der Graphen */
+.chk-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-bottom: 4px;
+}
+.chk-row .chk {
+  margin-top: 0;
+}
+/* Herunterladen unter jedem Diagramm */
+.chart .dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.chart .dl span {
+  margin-right: 2px;
+}
+.chart .dl button {
+  font: 13px var(--f-body);
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.chart .dl button:hover {
+  border-color: var(--muted);
 }

@@ -8,7 +8,7 @@
  */
 'use strict';
 
-/* Graphen von f, f', f'', f''' */
+/* Graphen von f, f', f'', f''' und der Stammfunktion F */
 const pDeriv = c => (c.length <= 1 ? [0] : c.slice(0, -1).map((a, i) => a * (c.length - 1 - i)));
 const pEval = (c, x) => c.reduce((v, a) => v * x + a, 0);
 const realRoots = c => {
@@ -20,7 +20,18 @@ const realRoots = c => {
     .filter(r => r.im === 0)
     .map(r => r.re);
 };
-/** Graphen von f, f', f'', f''' mit Fadenkreuz; x-Bereich aus allen Nullstellen. */
+/** Stammfunktion mit C = 0: a·x^p → a/(p+1)·x^(p+1). */
+const pInteg = c => [...c.map((a, i) => a / (c.length - i)), 0];
+/** Graphen: Index 0–3 = f bis f''', 4 = Stammfunktion F. Reihenfolge in Legende und CSV: F, f, f', f'', f'''. */
+const P_ORDER = [4, 0, 1, 2, 3];
+const P_NAMES = ['f(x)', "f'(x)", "f''(x)", "f'''(x)", 'F(x)'];
+/** Per Haken gewählte Graphen (#pshow). */
+const polyShown = () =>
+  P_ORDER.filter(k => {
+    const i = document.querySelector('#pshow input[value="' + k + '"]');
+    return i && i.checked;
+  });
+/** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; x-Bereich aus den Nullstellen der gewählten. */
 function drawPoly(c) {
   const el = $('#pchart');
   chartState.p = c;
@@ -28,9 +39,16 @@ function drawPoly(c) {
     el.innerHTML = '';
     return;
   }
-  const fs = [c];
-  for (let i = 0; i < 3; i++) fs.push(pDeriv(fs[i]));
-  // x-Bereich: alle Nullstellen von f, f', f'', f''' plus Rand
+  const all = [c];
+  for (let i = 0; i < 3; i++) all.push(pDeriv(all[i]));
+  all.push(pInteg(c));
+  const ks = polyShown();
+  if (!ks.length) {
+    el.innerHTML = '<p class="chart-note">Keine Funktion ausgewählt.</p>';
+    return;
+  }
+  const fs = ks.map(k => all[k]);
+  // x-Bereich: alle Nullstellen der gewählten Funktionen plus Rand
   const pts = fs.flatMap(realRoots).filter(isFinite);
   let x0, x1;
   if (pts.length) {
@@ -112,25 +130,30 @@ function drawPoly(c) {
     '<line class="axis0" x1="' + yAxisX + '" x2="' + yAxisX + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
   g += '<text class="tick" x="' + (m.l + pw - 2) + '" y="' + (xAxisY - 6) + '" text-anchor="end">x</text>';
   g += '<g clip-path="url(#pclip)">';
-  for (let k = 3; k >= 0; k--)
-    g +=
+  // f zuletzt zeichnen, damit der Graph von f obenauf liegt
+  for (let j = fs.length - 1; j >= 0; j--) if (ks[j] !== 0) g += fnPath(ks[j], vals[j]);
+  const j0 = ks.indexOf(0);
+  if (j0 >= 0) g += fnPath(0, vals[j0]);
+  g += '</g>';
+  g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
+  for (const k of ks) g += '<circle class="pdot fd' + k + '" r="4" visibility="hidden"/>';
+  g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
+  function fnPath(k, v) {
+    return (
       '<path class="fn fn' +
       k +
       '" d="' +
-      vals[k].map((v, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(v).toFixed(1)).join('') +
-      '"/>';
-  g += '</g>';
-  g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
-  for (let k = 0; k < 4; k++) g += '<circle class="pdot fd' + k + '" r="4" visibility="hidden"/>';
-  g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
-  const names = ['f(x)', "f'(x)", "f''(x)", "f'''(x)"];
-  const leg = fs
+      v.map((y, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(y).toFixed(1)).join('') +
+      '"/>'
+    );
+  }
+  const leg = ks
     .map(
-      (f, k) =>
+      (k, j) =>
         '<span><i class="ln ln' +
         k +
         '"></i>' +
-        tex(names[k] + ' = ' + polyTex(f).replace(/ = 0$/, '')) +
+        tex(P_NAMES[k] + ' = ' + polyTex(fs[j]).replace(/ = 0$/, '')) +
         '</span>'
     )
     .join('');
@@ -145,13 +168,17 @@ function drawPoly(c) {
     W +
     '" height="' +
     H +
-    '" role="img" aria-label="Graphen von f und den ersten drei Ableitungen">' +
+    '" role="img" aria-label="Graphen von f, Ableitungen und Stammfunktion">' +
     g +
     '</svg>';
+  chartDownloads(el, 'kurvendiskussion', () => [
+    ['x', ...ks.map(k => P_NAMES[k])],
+    ...xs.map((x, i) => [x, ...vals.map(v => v[i])])
+  ]);
   const svg = el.querySelector('svg'),
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
-    dots = [0, 1, 2, 3].map(k => el.querySelector('.fd' + k));
+    dots = ks.map(k => el.querySelector('.fd' + k));
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
@@ -160,22 +187,24 @@ function drawPoly(c) {
     xh.setAttribute('x2', X(x));
     xh.setAttribute('visibility', 'visible');
     const ys = fs.map(f => pEval(f, x));
-    ys.forEach((y, k) => {
+    ys.forEach((y, j) => {
       const vis = y >= y0 && y <= y1;
-      dots[k].setAttribute('cx', X(x));
-      dots[k].setAttribute('cy', Y(y));
-      dots[k].setAttribute('visibility', vis ? 'visible' : 'hidden');
+      dots[j].setAttribute('cx', X(x));
+      dots[j].setAttribute('cy', Y(y));
+      dots[j].setAttribute('visibility', vis ? 'visible' : 'hidden');
     });
     const off = r.top - el.getBoundingClientRect().top;
     const txt =
       tex('x = ' + dT(x)) +
       ys
         .map(
-          (y, k) =>
+          (y, j) =>
             '<span class="note"><i class="ln ln' +
-            k +
+            ks[j] +
             '"></i>' +
-            tex(names[k].replace('(x)', '') + '(' + dT(x) + ') \\approx ' + dT(Number(y.toPrecision(6)))) +
+            tex(
+              P_NAMES[ks[j]].replace('(x)', '') + '(' + dT(x) + ') \\approx ' + dT(Number(y.toPrecision(6)))
+            ) +
             '</span>'
         )
         .join('');

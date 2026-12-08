@@ -362,6 +362,15 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
     ' außerhalb von ' +
     tex('A') +
     ').</p>';
+  chartDownloads(el, chartFile(el), () => [
+    [
+      'k',
+      'P(X = k) für p = ' + plainNum(h0.pT) + ' (H0)',
+      'P(X = k) für p = ' + plainNum(h1.pT),
+      'im Ablehnungsbereich A'
+    ],
+    ...Array.from({ length: nn + 1 }, (_, i) => [i, h0.pmf[i], h1.pmf[i], inA(i) ? 'ja' : 'nein'])
+  ]);
   const svg = el.querySelector('svg'),
     hit = el.querySelector('.hit');
   let last = null;
@@ -522,6 +531,18 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu, muLab, sc
     g +
     '</svg>' +
     note;
+  chartDownloads(el, chartFile(el), () => {
+    let s = 0;
+    return [
+      ['k', 'P(X = k)', 'P(X ≤ k)', ...(hasA ? ['im Ablehnungsbereich A'] : [])],
+      ...Array.from({ length: nn + 1 }, (_, i) => [
+        i,
+        pmf[i],
+        Math.min(1, (s += pmf[i])),
+        ...(hasA ? [inA(i) ? 'ja' : 'nein'] : [])
+      ])
+    ];
+  });
   const svg = el.querySelector('svg'),
     hit = el.querySelector('.hit');
   let last = null;
@@ -664,6 +685,13 @@ function drawNorm(d) {
     '" role="img" aria-label="Dichtefunktion der Normalverteilung">' +
     g +
     '</svg>';
+  chartDownloads(el, 'normalverteilung', () => [
+    ['x', 'φ(x)', 'P(X ≤ x)'],
+    ...Array.from({ length: 241 }, (_, i) => {
+      const t = x0 + ((x1 - x0) * i) / 240;
+      return [t, f(t), Phi((t - mu) / sg)];
+    })
+  ]);
   const svg = el.querySelector('svg'),
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
@@ -696,6 +724,306 @@ function drawNorm(d) {
     hideTip(el);
   });
 }
+/* Herunterladen: jedes Diagramm als CSV, SVG oder PNG */
+
+/** Dateiname je Diagrammfläche. */
+const chartFile = el =>
+  ({ bchart: 'binomialverteilung', bchart2: 'binomialverteilung-p1', hchart: 'histogramm' })[el.id] ||
+  'diagramm';
+/** Zahl aus dT() (LaTeX mit {,}) als Klartext. */
+const plainNum = s => String(s).split('{,}').join(',');
+/** Hängt unter das Diagramm in el die Knöpfe „CSV | SVG | PNG“ an. rows() liefert die Tabelle für die CSV-Datei. */
+function chartDownloads(el, name, rows) {
+  el.insertAdjacentHTML(
+    'beforeend',
+    '<div class="dl"><span>Herunterladen:</span>' +
+      '<button type="button" data-fmt="csv">CSV</button>' +
+      '<button type="button" data-fmt="svg">SVG</button>' +
+      '<button type="button" data-fmt="png">Bild (PNG)</button></div>'
+  );
+  el.querySelector('.dl').addEventListener('click', e => {
+    const fmt = e.target.dataset && e.target.dataset.fmt;
+    if (fmt === 'csv') saveBlob(new Blob(['﻿' + csvText(rows())], { type: 'text/csv' }), name + '.csv');
+    if (fmt === 'svg') saveBlob(new Blob([chartSvg(el)], { type: 'image/svg+xml' }), name + '.svg');
+    if (fmt === 'png') chartPng(el, name + '.png');
+  });
+}
+function saveBlob(blob, file) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = file;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/** CSV für deutsches Excel: Semikolon als Trenner, Dezimalkomma. */
+function csvText(rows) {
+  const cell = v => {
+    if (typeof v === 'number') return isFinite(v) ? String(Number(v.toPrecision(12))).replace('.', ',') : '';
+    const s = String(v);
+    return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return rows.map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
+}
+
+/* Formeln aus KaTeX (MathML) als Klartext mit Hoch-/Tiefstellung in Unicode, z. B. f(x) = x² − 2x */
+const SUP = {
+  0: '⁰',
+  1: '¹',
+  2: '²',
+  3: '³',
+  4: '⁴',
+  5: '⁵',
+  6: '⁶',
+  7: '⁷',
+  8: '⁸',
+  9: '⁹',
+  '+': '⁺',
+  '−': '⁻',
+  '-': '⁻',
+  n: 'ⁿ',
+  '(': '⁽',
+  ')': '⁾',
+  '′': '′',
+  '″': '″',
+  '‴': '‴'
+};
+const SUB = {
+  0: '₀',
+  1: '₁',
+  2: '₂',
+  3: '₃',
+  4: '₄',
+  5: '₅',
+  6: '₆',
+  7: '₇',
+  8: '₈',
+  9: '₉',
+  '+': '₊',
+  '−': '₋',
+  '-': '₋',
+  a: 'ₐ',
+  e: 'ₑ',
+  o: 'ₒ',
+  x: 'ₓ',
+  n: 'ₙ',
+  p: 'ₚ',
+  k: 'ₖ',
+  '(': '₍',
+  ')': '₎'
+};
+function scriptText(s, map, mark) {
+  s = s.replace(/\s+/g, ''); // schmale Leerzeichen aus \, entfernen
+  const keep = ',;.';
+  if ([...s].every(ch => map[ch] || keep.includes(ch))) return [...s].map(ch => map[ch] || ch).join('');
+  return mark + (s.length > 1 ? '(' + s + ')' : s);
+}
+function mathText(n) {
+  if (n.nodeType === 3) return n.textContent;
+  const t = n.tagName.toLowerCase(),
+    c = [...n.children].map(mathText);
+  if (t === 'annotation') return '';
+  if (t === 'msup') return c[0] + scriptText(c[1], SUP, '^');
+  if (t === 'msub') return c[0] + scriptText(c[1], SUB, '_');
+  if (t === 'msubsup') return c[0] + scriptText(c[1], SUB, '_') + scriptText(c[2], SUP, '^');
+  if (t === 'mfrac') return wrapText(c[0]) + '/' + wrapText(c[1]);
+  if (t === 'msqrt') return '√' + wrapText(c.join(''));
+  if (t === 'mspace') return ' ';
+  if (t === 'mo') {
+    const s = n.textContent.trim();
+    return '=≈≤≥<>+−∪'.includes(s) && s ? ' ' + s + ' ' : s;
+  }
+  if (!n.children.length) return n.textContent;
+  return c.join('');
+}
+const wrapText = s => (/^[\w.,]+$/.test(s) ? s : '(' + s + ')');
+/** Klartext eines HTML-Knotens mit KaTeX-Formeln. */
+function plainText(node) {
+  let s = '';
+  for (const ch of node.childNodes) {
+    if (ch.nodeType === 3) s += ch.textContent;
+    else if (ch.classList && ch.classList.contains('katex')) {
+      const mm = ch.querySelector('math');
+      s += mm ? mathText(mm) : ch.textContent;
+    } else if (ch.nodeType === 1) s += plainText(ch);
+  }
+  return s
+    .replace(/\s+/g, ' ')
+    .replace(/ ([,)])/g, '$1')
+    .trim();
+}
+
+const SVG_PROPS = [
+  'fill',
+  'fill-opacity',
+  'stroke',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'opacity',
+  'font-size',
+  'font-style',
+  'font-weight'
+];
+const SVG_FONT = "KaTeX_Main, 'Latin Modern Roman', 'Times New Roman', serif";
+const escXml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/**
+ * Eigenständige SVG-Datei aus dem Diagramm in el: Stile werden aus dem CSS übernommen,
+ * Überschrift und Legende als Text darüber gesetzt, Hilfselemente (Fadenkreuz, Tooltip-Fläche) entfernt.
+ */
+function chartSvg(el) {
+  const src = el.querySelector('svg'),
+    W = +src.getAttribute('width'),
+    H = +src.getAttribute('height');
+  const clone = src.cloneNode(true),
+    a = [src, ...src.querySelectorAll('*')],
+    b = [clone, ...clone.querySelectorAll('*')],
+    drop = [];
+  a.forEach((n, i) => {
+    const cl = n.classList;
+    if (
+      cl &&
+      (cl.contains('hit') ||
+        cl.contains('hov') ||
+        cl.contains('xh') ||
+        cl.contains('pdot') ||
+        cl.contains('xdot'))
+    )
+      drop.push(b[i]);
+    if (n.getAttribute && n.getAttribute('visibility') === 'hidden') drop.push(b[i]);
+    if (n === src || n.tagName === 'defs' || n.tagName === 'clipPath') return;
+    const cs = getComputedStyle(n);
+    b[i].setAttribute('style', SVG_PROPS.map(p => p + ':' + cs.getPropertyValue(p)).join(';'));
+    b[i].removeAttribute('class');
+  });
+  drop.forEach(n => n.remove());
+  /* Überschrift und Legende als SVG-Text */
+  const meas = document.createElement('canvas').getContext('2d');
+  meas.font = '15px ' + SVG_FONT;
+  const cap = el.querySelector('.chart-cap'),
+    items = [...el.querySelectorAll('.legend > span')].map(sp => {
+      const i = sp.querySelector('i'),
+        cs = getComputedStyle(i);
+      return { cs, text: plainText(sp) };
+    });
+  let head = '',
+    y = 0;
+  if (cap) {
+    y += 20;
+    head +=
+      '<text x="4" y="' +
+      (y - 4) +
+      '" style="font-size:16px;font-weight:600;fill:#16202b">' +
+      escXml(plainText(cap)) +
+      '</text>';
+  }
+  let x = 4,
+    rowY = y + 18;
+  if (items.length) y += 22;
+  for (const it of items) {
+    const w = 22 + meas.measureText(it.text).width + 18;
+    if (x > 4 && x + w > W) {
+      x = 4;
+      rowY += 22;
+      y += 22;
+    }
+    const lineW = parseFloat(it.cs.borderTopWidth);
+    if (lineW > 0) {
+      const st = it.cs.borderTopStyle,
+        dash = st === 'dashed' ? '6 4' : st === 'dotted' ? '2 3' : 'none';
+      head +=
+        '<line x1="' +
+        x +
+        '" x2="' +
+        (x + 18) +
+        '" y1="' +
+        (rowY - 5) +
+        '" y2="' +
+        (rowY - 5) +
+        '" style="stroke:' +
+        it.cs.borderTopColor +
+        ';stroke-width:' +
+        lineW +
+        ';stroke-dasharray:' +
+        dash +
+        '"/>';
+    } else {
+      const sw = Math.min(12, parseFloat(it.cs.width) || 12),
+        sh = parseFloat(it.cs.height) || 12;
+      head +=
+        '<rect x="' +
+        (x + 9 - sw / 2) +
+        '" y="' +
+        (rowY - 5 - sh / 2) +
+        '" width="' +
+        sw +
+        '" height="' +
+        sh +
+        '" rx="2" style="fill:' +
+        it.cs.backgroundColor +
+        '"/>';
+    }
+    head +=
+      '<text x="' +
+      (x + 22) +
+      '" y="' +
+      rowY +
+      '" style="font-size:15px;fill:#566273">' +
+      escXml(it.text) +
+      '</text>';
+    x += w;
+  }
+  if (y) y += 6;
+  const TH = H + y;
+  const body = new XMLSerializer()
+    .serializeToString(clone)
+    .replace(/^<svg[^>]*>/, '')
+    .replace(/<\/svg>$/, '');
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    W +
+    '" height="' +
+    TH +
+    '" viewBox="0 0 ' +
+    W +
+    ' ' +
+    TH +
+    '" style="font-family:' +
+    SVG_FONT.replace(/'/g, '&apos;') +
+    '">' +
+    '<rect width="100%" height="100%" fill="#ffffff"/>' +
+    head +
+    '<g transform="translate(0,' +
+    y +
+    ')">' +
+    body +
+    '</g></svg>'
+  );
+}
+/** PNG in doppelter Auflösung über ein Canvas. */
+function chartPng(el, file) {
+  const svg = chartSvg(el),
+    W = +svg.match(/ width="([\d.]+)"/)[1],
+    H = +svg.match(/ height="([\d.]+)"/)[1],
+    img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas');
+    cv.width = W * 2;
+    cv.height = H * 2;
+    const ctx = cv.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+    cv.toBlob(b => saveBlob(b, file), 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 if (typeof ResizeObserver !== 'undefined') {
   const ro = new ResizeObserver(entries => {
     for (const en of entries) {
