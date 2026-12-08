@@ -20,10 +20,20 @@ const fmtTick = (v, step) => {
   const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
   return v.toFixed(dec).replace('.', ',');
 };
+/**
+ * Zeichenbreite der Diagrammfläche (Inhaltsbreite ohne Innenabstand).
+ * Ist die Fläche gerade ausgeblendet (leer per .chart:empty), zählt die Breite des Elternelements.
+ * Die gemessene Breite wird in data-w gemerkt, damit der ResizeObserver erkennt, wenn neu gezeichnet werden muss.
+ */
 const chartW = el => {
   const cs = getComputedStyle(el),
-    w = el.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-  return Math.max(280, Math.round(w) || 640);
+    pad = parseFloat(cs.paddingLeft || 0) + parseFloat(cs.paddingRight || 0),
+    bord = parseFloat(cs.borderLeftWidth || 0) + parseFloat(cs.borderRightWidth || 0);
+  let w = el.clientWidth - pad;
+  if (!(w > 0) && el.parentElement) w = el.parentElement.clientWidth - pad - bord;
+  w = w > 0 ? Math.round(w) : 0;
+  el.dataset.w = w ? String(w) : '';
+  return Math.max(280, w || 640);
 };
 /**
  * y-Maßstab für Histogramme: Die Achse endet knapp über dem höchsten Balken (nicht erst am nächsten
@@ -1074,8 +1084,8 @@ if (typeof ResizeObserver !== 'undefined') {
     for (const en of entries) {
       const id = en.target.id,
         w = Math.round(en.contentRect.width);
+      // nur neu zeichnen, wenn die Fläche jetzt anders breit ist als beim letzten Zeichnen (data-w aus chartW)
       if (!w || en.target.dataset.w === String(w)) continue;
-      en.target.dataset.w = w;
       if ((id === 'bchart' || id === 'bchart2') && chartState.b) drawBinom(chartState.b);
       if (id === 'hchart' && chartState.h) drawHist(chartState.h);
       if (id === 'nchart' && chartState.n) drawNorm(chartState.n);
