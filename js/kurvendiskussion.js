@@ -32,7 +32,7 @@ const polyShown = () =>
     const i = document.querySelector('#pshow input[value="' + k + '"]');
     return i && i.checked;
   });
-/** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; x-Bereich aus den Nullstellen der gewählten. */
+/** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; Ausschnitt aus den markanten Punkten aller gewählten. */
 function drawPoly(c) {
   const el = $('#pchart');
   chartState.p = c;
@@ -49,15 +49,28 @@ function drawPoly(c) {
     return;
   }
   const fs = ks.map(k => all[k]);
-  /* Leitfunktion für den Ausschnitt: f, wenn gewählt, sonst die erste gewählte Funktion.
-     Ihre Nullstellen, Extrema, Wendestellen und der y-Achsenabschnitt sollen gut zu sehen sein. */
-  let lead = ks.includes(0) ? c : fs[0];
-  while (lead.length > 1 && lead[0] === 0) lead = lead.slice(1);
-  const ld1 = pDeriv(lead),
-    ld2 = pDeriv(ld1);
-  const keyX = [...realRoots(lead), ...realRoots(ld1), ...realRoots(ld2)].filter(isFinite);
-  // x-Bereich: Nullstellen der gewählten Funktionen und markante Stellen der Leitfunktion plus Rand
-  const pts = [...fs.flatMap(realRoots), ...keyX].filter(isFinite);
+  /* Markante Punkte ALLER gewählten Graphen: Nullstellen, Extrema (Nullstellen der 1. Ableitung) und
+     Wendepunkte (Nullstellen der 2. Ableitung), bei f zusätzlich der y-Achsenabschnitt, bei einer waagerechten
+     Geraden ihr Wert. Sie bestimmen x- und y-Bereich, damit sie alle im Diagramm zu sehen sind; was dazwischen
+     und außerhalb steil wird, schneidet der Rand ab. */
+  const trimP = q => {
+    let d = q;
+    while (d.length > 1 && d[0] === 0) d = d.slice(1);
+    return d;
+  };
+  const keyPts = [];
+  ks.forEach((k, j) => {
+    const g = trimP(fs[j]),
+      g1 = pDeriv(g),
+      g2 = pDeriv(g1);
+    for (const x of [...realRoots(g), ...realRoots(g1), ...realRoots(g2)])
+      if (isFinite(x)) keyPts.push({ x, y: pEval(g, x) });
+    if (g.length === 1) keyPts.push({ x: 0, y: g[0] });
+    if (k === 0) keyPts.push({ x: 0, y: pEval(g, 0) });
+  });
+  const curved = fs.some(f => trimP(f).length >= 3);
+  // x-Bereich: alle markanten Stellen plus Rand
+  const pts = keyPts.map(p => p.x);
   let x0, x1;
   if (pts.length) {
     x0 = Math.min(...pts);
@@ -77,20 +90,15 @@ function drawPoly(c) {
   const N = 400,
     xs = Array.from({ length: N + 1 }, (_, i) => x0 + ((x1 - x0) * i) / N);
   const vals = fs.map(f => xs.map(x => pEval(f, x)));
-  /* y-Bereich nach der Leitfunktion: ab Grad 2 ihre Werte an den markanten Stellen (Nullstellen, Extrema,
-     Wendepunkte, x = 0), sonst ihr Verlauf im ganzen x-Bereich. Andere Graphen werden am Rand abgeschnitten,
-     damit sie die Leitfunktion nicht flach drücken. */
-  const ys =
-    lead.length >= 3
-      ? [0, ...keyX].filter(x => x >= x0 && x <= x1).map(x => pEval(lead, x))
-      : xs.map(x => pEval(lead, x));
+  /* y-Bereich: Werte an allen markanten Punkten; nur bei lauter Geraden der Verlauf im ganzen x-Bereich */
+  const ys = curved ? keyPts.filter(p => p.x >= x0 && p.x <= x1).map(p => p.y) : vals.flat();
   let y0 = Math.min(0, ...ys),
     y1 = Math.max(0, ...ys);
   if (y1 - y0 < 1e-9) {
     y0 -= 1;
     y1 += 1;
   }
-  const yp = (y1 - y0) * (lead.length >= 3 ? 0.18 : 0.06);
+  const yp = (y1 - y0) * (curved ? 0.15 : 0.06);
   y0 -= yp;
   y1 += yp;
   const W = chartW(el),
