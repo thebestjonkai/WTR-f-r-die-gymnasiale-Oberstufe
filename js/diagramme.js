@@ -157,13 +157,22 @@ function drawHist(d) {
     el.innerHTML = '';
     return;
   }
-  const { nn, pmf, k, PP, mu, sig } = d;
-  const { frame, hasK, kOut } = binomFrame(nn, [pmf], k, null);
-  /* Grenzen der σ-Umgebungen müssen im Ausschnitt liegen */
-  for (const s of sig) {
-    frame.a = Math.max(0, Math.min(frame.a, s.a - 1));
-    frame.b = Math.min(nn, Math.max(frame.b, s.b + 1));
+  const { nn, pmf, k, PP, mu, sig, xFix, yFix } = d;
+  let { frame, hasK, kOut } = binomFrame(nn, [pmf], k, null);
+  if (xFix) {
+    /* k-Achse fest: eingestellter Bereich, auch über n hinaus (dort ist P = 0) */
+    frame.a = xFix.a;
+    frame.b = xFix.b;
+    kOut = hasK && (k < xFix.a || k > xFix.b);
+  } else {
+    /* Grenzen der σ-Umgebungen müssen im Ausschnitt liegen */
+    for (const s of sig) {
+      frame.a = Math.max(0, Math.min(frame.a, s.a - 1));
+      frame.b = Math.min(nn, Math.max(frame.b, s.b + 1));
+    }
   }
+  frame.yMax = yFix || histScale(frame.mx).yMax;
+  chartState.hView = { a: frame.a, b: frame.b, yMax: frame.yMax }; // zum Vorausfüllen beim Abschalten der Automatik
   binomHisto(el, frame, {
     nn,
     pmf,
@@ -414,7 +423,11 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
 }
 
 /** Zeichnet ein Histogramm in el; frame = gemeinsamer Ausschnitt {a, b} und Höchstwert mx. */
-function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, sig = [], scheme, cap }) {
+function binomHisto(
+  el,
+  { a, b, mx, yMax: yFix },
+  { nn, pmf, k, kOut, rej, PP, mu = null, sig = [], scheme, cap }
+) {
   const beta = scheme === 'h1';
   const W = chartW(el),
     H = 280 + 16 * sig.length, // je σ-Umgebung eine Zeile für die Klammer über den Balken
@@ -426,15 +439,18 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, si
     ph = H - m.t - m.b,
     bw = pw / cnt;
   const gap = bw >= 8 ? 2 : bw >= 4 ? 1 : 0;
-  const { yMax, yStep } = histScale(mx);
-  const Y = v => m.t + ph - (v / yMax) * ph,
-    base = m.t + ph;
+  /* y-Achse automatisch nach dem höchsten Balken oder fest (yFix, Reiter „Histogramm“) */
+  const { yMax, yStep } = yFix > 0 ? { yMax: yFix, yStep: niceStep(yFix / 5) } : histScale(mx);
+  // feste Achsen: Balken über yMax oben abschneiden, k außerhalb 0 … n hat Wahrscheinlichkeit 0
+  const Y = v => Math.max(m.t, m.t + ph - (v / yMax) * ph),
+    base = m.t + ph,
+    pv = i => (i >= 0 && i <= nn ? pmf[i] : 0);
   const inA = i => rej && (i <= rej.kL || i >= rej.kR);
   let g = yGrid(m, W, ph, yMax, yStep);
   for (let i = a; i <= b; i++) {
     const x = m.l + (i - a) * bw + gap / 2,
       w = Math.max(0.6, bw - gap),
-      y = Y(pmf[i]),
+      y = Y(pv(i)),
       h = base - y;
     const cls =
       scheme === 'h0'
@@ -498,8 +514,9 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, si
   g += '<text class="tick" x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">k</text>';
   /* σ-Umgebungen (nach innen gerundet): Klammer über den Balken, gestrichelte Grenzen bis zur k-Achse */
   sig.forEach((s, r) => {
-    const xl = m.l + (s.a - a) * bw,
-      xr = m.l + (s.b - a + 1) * bw,
+    if (s.b < a || s.a > b) return; // ganz außerhalb des (festen) Ausschnitts
+    const xl = m.l + (Math.max(s.a, a) - a) * bw,
+      xr = m.l + (Math.min(s.b, b) - a + 1) * bw,
       y = m.t - 18 - r * 16,
       right = xr + 30 <= W;
     const edge = x =>
@@ -530,7 +547,7 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, si
       s.z +
       'σ</text></g>';
   });
-  if (mu != null) g += muMark(m.l + (mu - a + 0.5) * bw, m.t, base, 'μ');
+  if (mu != null && mu >= a - 0.5 && mu <= b + 0.5) g += muMark(m.l + (mu - a + 0.5) * bw, m.t, base, 'μ');
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
   const leg =
     scheme === 'h0'
@@ -617,8 +634,8 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, si
     showTip(
       el,
       ((hx + bw / 2) * r.width) / W,
-      off + ((Y(pmf[i]) - 6) * r.height) / H,
-      tex(PP + '(X = ' + i + ') \\approx ' + dT(pmf[i])) +
+      off + ((Y(pv(i)) - 6) * r.height) / H,
+      tex(PP + '(X = ' + i + ') \\approx ' + dT(pv(i))) +
         (inA(i)
           ? '<span class="note">im Ablehnungsbereich</span>'
           : beta

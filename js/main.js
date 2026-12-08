@@ -76,6 +76,56 @@ segInit('dist', v => {
 });
 $('#dist-hist').addEventListener('input', debounce(calcHist, 250));
 $('#hopts').addEventListener('change', calcHist); // μ und σ-Umgebungen ein-/ausblenden
+/* Histogramm-Reiter: Schieberegler und Felder n, p, k gekoppelt */
+const histSlide = [
+  ['hn', 'hn-r'],
+  ['hp', 'hp-r'],
+  ['hk', 'hk-r']
+];
+const syncHistSliders = () => {
+  $('#hk-r').classList.toggle('unset', !$('#hk').value.trim()); // k leer: Regler abgeschwächt
+  for (const [f, r] of histSlide) {
+    try {
+      const v = evalNum($('#' + f).value, f, true);
+      if (v !== null && isFinite(v)) $('#' + r).value = v;
+    } catch (e) {
+      /* ungültige Eingabe: Regler bleibt stehen, die Fehlermeldung kommt von calcHist */
+    }
+  }
+  try {
+    const n = evalNum($('#hn').value, 'n');
+    if (Number.isInteger(n) && n > 0) $('#hk-r').max = n;
+  } catch (e) {
+    /* wie oben */
+  }
+};
+for (const [f, r] of histSlide) {
+  $('#' + r).addEventListener('input', e => {
+    e.stopPropagation(); // beim Schieben sofort zeichnen, nicht erst nach der Verzögerung
+    $('#' + f).value = $('#' + r).value;
+    if (f === 'hn') $('#hk-r').max = $('#hn-r').value;
+    if (f === 'hk') $('#hk-r').classList.remove('unset');
+    calcHist();
+  });
+  $('#' + f).addEventListener('input', syncHistSliders);
+}
+syncHistSliders();
+/* Achsen automatisch oder fest: beim Abschalten die aktuellen Grenzen vorausfüllen */
+const axisToggle = (chk, rng, fill) => {
+  $(rng).hidden = $(chk).checked; // auch nach Wiederherstellen durch den Browser
+  $(chk).addEventListener('change', () => {
+    if (!$(chk).checked && chartState.hView) fill(chartState.hView);
+    $(rng).hidden = $(chk).checked;
+    calcHist();
+  });
+};
+axisToggle('#hxauto', '#hxrng', v => {
+  $('#hxa').value = v.a;
+  $('#hxb').value = v.b;
+});
+axisToggle('#hyauto', '#hyrng', v => {
+  $('#hym').value = Number(v.yMax.toPrecision(3));
+});
 /* Kurvendiskussion: gewählte Graphen (f bis f''', Stammfunktion F) neu zeichnen */
 $('#pshow').addEventListener('change', () => drawPoly(chartState.p));
 $('#dist-binom').addEventListener('input', debounce(calcBinom, 250));

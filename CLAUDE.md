@@ -103,6 +103,11 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
     (untere `\lceil \mu - z\sigma \rceil`, obere `\lfloor \mu + z\sigma \rfloor`, auf 0 … n begrenzt). Ausgabe: μ, σ, Intervall
     mit zwei Nachkommastellen und `P^{n}_{p}(a \le X \le b)` dezimal und in Prozent; Hinweis, wenn σ ≤ 3 (Laplace).
     Im Histogramm je Umgebung eine Klammer über den Balken mit gestrichelten Grenzen (`--s1` dunkel bis `--s3` hell).
+  - Unterreiter „Histogramm“: unter n, p, k je ein Schieberegler, mit dem Feld gekoppelt (`main.js`, n bis 500,
+    p in Schritten von 0,01, k bis n; getippte Werte dürfen darüber hinausgehen, leeres k = Regler abgeschwächt).
+    Haken „k-Achse automatisch“ / „y-Achse automatisch“ (Vorgabe an). Abgeschaltet bleibt die Achse stehen und ihre
+    Grenzen erscheinen vorausgefüllt in Feldern (`xFix`, `yFix` in `drawHist`); Balken über der y-Grenze werden
+    oben abgeschnitten, k über n zählt mit P = 0.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,

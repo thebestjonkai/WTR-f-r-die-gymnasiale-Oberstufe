@@ -425,8 +425,23 @@ function calcHist() {
             ' ist nicht erfüllt, die σ-Regeln gelten nur grob.') +
         '</p>';
     }
+    /* Achsen: automatisch oder fest auf die eingestellten Grenzen */
+    let xFix = null,
+      yFix = 0;
+    if (!$('#hxauto').checked) {
+      const xa = evalNum($('#hxa').value, 'k-Achse von'),
+        xb = evalNum($('#hxb').value, 'k-Achse bis');
+      if (!Number.isInteger(xa) || !Number.isInteger(xb) || xa < 0 || xb <= xa)
+        throw new Error('k-Achse: ganze Zahlen mit 0 ≤ von < bis eingeben');
+      if (xb - xa > 5000) throw new Error('k-Achse: höchstens 5000 Werte gleichzeitig');
+      xFix = { a: xa, b: xb };
+    }
+    if (!$('#hyauto').checked) {
+      yFix = evalNum($('#hym').value, 'y-Achse bis');
+      if (!(yFix > 0 && yFix <= 1)) throw new Error('y-Achse: obere Grenze zwischen 0 und 1 eingeben');
+    }
     out.innerHTML = html;
-    drawHist({ nn, pmf, k, PP, mu: $('#hmu').checked ? mu : null, sig });
+    drawHist({ nn, pmf, k, PP, mu: $('#hmu').checked ? mu : null, sig, xFix, yFix });
   } catch (e) {
     out.innerHTML = errBox(e);
     drawHist(null);

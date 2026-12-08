@@ -966,3 +966,49 @@ i.ln4 {
 .chart .sig .sig-lab {
   stroke: none;
 }
+/* Histogramm-Reiter: Schieberegler unter n, p, k und Einstellung der Achsen */
+.fld input.slide {
+  padding: 0;
+  border: 0;
+  background: none;
+  height: 22px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.axis-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin-top: 14px;
+}
+.axis-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.axis-ctl .chk {
+  margin-top: 0;
+}
+.axis-rng {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 15px var(--f-body);
+  color: var(--muted);
+}
+.axis-rng[hidden] {
+  display: none;
+}
+.axis-rng input {
+  font: 15px var(--f-mono);
+  width: 5.5em;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+}
+.fld input.slide.unset {
+  opacity: 0.4;
+}

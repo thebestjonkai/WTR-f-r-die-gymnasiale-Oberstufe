@@ -258,10 +258,59 @@
                 <span data-tex="B_{n;p}"></span>-verteilt. Ein eingetragenes <span data-tex="k"></span> wird
                 hervorgehoben, das Feld darf leer bleiben.
               </p>
+              <!-- Feld und Schieberegler sind gekoppelt (main.js); getippte Werte dürfen über den Regler hinausgehen -->
               <div class="fields">
-                <label class="fld"><span data-tex="n"></span><input id="hn" value="20" /></label>
-                <label class="fld"><span data-tex="p"></span><input id="hp" value="0.3" /></label>
-                <label class="fld"><span data-tex="k"></span><input id="hk" value="" /></label>
+                <label class="fld"
+                  ><span data-tex="n"></span><input id="hn" value="20" />
+                  <input
+                    type="range"
+                    class="slide"
+                    id="hn-r"
+                    min="1"
+                    max="500"
+                    step="1"
+                    value="20"
+                    aria-label="n"
+                /></label>
+                <label class="fld"
+                  ><span data-tex="p"></span><input id="hp" value="0.3" />
+                  <input
+                    type="range"
+                    class="slide"
+                    id="hp-r"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0.3"
+                    aria-label="p"
+                /></label>
+                <label class="fld"
+                  ><span data-tex="k"></span><input id="hk" value="" />
+                  <input
+                    type="range"
+                    class="slide"
+                    id="hk-r"
+                    min="0"
+                    max="20"
+                    step="1"
+                    value="0"
+                    aria-label="k"
+                /></label>
+              </div>
+              <div class="axis-row" id="haxes">
+                <div class="axis-ctl">
+                  <label class="chk"><input type="checkbox" id="hxauto" checked /> k-Achse automatisch</label>
+                  <span class="axis-rng" id="hxrng" hidden
+                    >von <input id="hxa" inputmode="numeric" aria-label="k-Achse von" /> bis
+                    <input id="hxb" inputmode="numeric" aria-label="k-Achse bis"
+                  /></span>
+                </div>
+                <div class="axis-ctl">
+                  <label class="chk"><input type="checkbox" id="hyauto" checked /> y-Achse automatisch</label>
+                  <span class="axis-rng" id="hyrng" hidden
+                    >bis <input id="hym" inputmode="decimal" aria-label="y-Achse bis"
+                  /></span>
+                </div>
               </div>
               <div class="chk-row" id="hopts">
                 <label class="chk"
