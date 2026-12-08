@@ -92,6 +92,10 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   - Im Reiter Binomialverteilung wird μ nur berechnet, **nicht** ins Histogramm eingezeichnet. Die violette μ-Linie
     (`--mu`, weißer Rand, Wert in der Legende) gibt es nur im Unterreiter „Histogramm“, und dort nur per Haken
     „Erwartungswert μ einzeichnen“ (`#hmu`, Vorgabe aus).
+  - Unterreiter „Histogramm“: Haken für 1σ-, 2σ-, 3σ-Umgebung (`.hsig`, Vorgabe aus). Grenzen **nach innen** runden
+    (untere `\lceil \mu - z\sigma \rceil`, obere `\lfloor \mu + z\sigma \rfloor`, auf 0 … n begrenzt). Ausgabe: μ, σ, Intervall
+    mit zwei Nachkommastellen und `P^{n}_{p}(a \le X \le b)` dezimal und in Prozent; Hinweis, wenn σ ≤ 3 (Laplace).
+    Im Histogramm je Umgebung eine Klammer über den Balken mit gestrichelten Grenzen (`--s1` dunkel bis `--s3` hell).
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,

@@ -75,7 +75,7 @@ segInit('dist', v => {
   $('#dist-hist').hidden = v !== 'hist';
 });
 $('#dist-hist').addEventListener('input', debounce(calcHist, 250));
-$('#hmu').addEventListener('change', calcHist);
+$('#hopts').addEventListener('change', calcHist); // μ und σ-Umgebungen ein-/ausblenden
 /* Kurvendiskussion: gewählte Graphen (f bis f''', Stammfunktion F) neu zeichnen */
 $('#pshow').addEventListener('change', () => drawPoly(chartState.p));
 $('#dist-binom').addEventListener('input', debounce(calcBinom, 250));

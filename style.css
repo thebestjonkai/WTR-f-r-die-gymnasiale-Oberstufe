@@ -374,6 +374,9 @@ h3.case {
   --hb: #1b3a8c; /* Fehler 2. Art: dunkelblau */
   --zone: #6b7785; /* Ablehnungsbereich: grau */
   --mu: #8e24aa; /* Erwartungswert: violett */
+  --s1: #7c2d12; /* σ-Umgebungen: 1σ dunkel, 3σ hell (gleicher Farbton) */
+  --s2: #c2410c;
+  --s3: #f97316;
   color: var(--ink);
   background: #ffffff;
   border: 1px solid var(--line);
@@ -915,4 +918,39 @@ i.ln4 {
 }
 .chart .dl button:hover {
   border-color: var(--muted);
+}
+/* σ-Umgebungen im Histogramm-Reiter */
+#hopts {
+  margin-top: 16px;
+}
+.chart .sig-edge {
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.chart .sig-br {
+  fill: none;
+  stroke-width: 2;
+}
+.chart .sig-lab {
+  font: italic 600 14px var(--f-body);
+}
+.chart .s1 {
+  stroke: var(--s1);
+  fill: var(--s1);
+}
+.chart .s2 {
+  stroke: var(--s2);
+  fill: var(--s2);
+}
+.chart .s3 {
+  stroke: var(--s3);
+  fill: var(--s3);
+}
+.chart .sig .sig-br,
+.chart .sig .sig-edge {
+  fill: none;
+}
+.chart .sig .sig-lab {
+  stroke: none;
 }

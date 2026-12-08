@@ -147,8 +147,13 @@ function drawHist(d) {
     el.innerHTML = '';
     return;
   }
-  const { nn, pmf, k, PP, mu } = d;
+  const { nn, pmf, k, PP, mu, sig } = d;
   const { frame, hasK, kOut } = binomFrame(nn, [pmf], k, null);
+  /* Grenzen der σ-Umgebungen müssen im Ausschnitt liegen */
+  for (const s of sig) {
+    frame.a = Math.max(0, Math.min(frame.a, s.a - 1));
+    frame.b = Math.min(nn, Math.max(frame.b, s.b + 1));
+  }
   binomHisto(el, frame, {
     nn,
     pmf,
@@ -157,6 +162,7 @@ function drawHist(d) {
     rej: null,
     PP,
     mu,
+    sig,
     scheme: null,
     cap: ''
   });
@@ -398,11 +404,11 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
 }
 
 /** Zeichnet ein Histogramm in el; frame = gemeinsamer Ausschnitt {a, b} und Höchstwert mx. */
-function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, scheme, cap }) {
+function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, sig = [], scheme, cap }) {
   const beta = scheme === 'h1';
   const W = chartW(el),
-    H = 280,
-    m = { l: 58, r: 14, t: 26, b: 40 };
+    H = 280 + 16 * sig.length, // je σ-Umgebung eine Zeile für die Klammer über den Balken
+    m = { l: 58, r: 14, t: 26 + 16 * sig.length, b: 40 };
   const hasK = k !== null;
   const hasA = rej && (rej.kL >= 0 || rej.kR <= nn);
   const cnt = b - a + 1,
@@ -480,6 +486,40 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, sc
       i +
       '</text>';
   g += '<text class="tick" x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">k</text>';
+  /* σ-Umgebungen (nach innen gerundet): Klammer über den Balken, gestrichelte Grenzen bis zur k-Achse */
+  sig.forEach((s, r) => {
+    const xl = m.l + (s.a - a) * bw,
+      xr = m.l + (s.b - a + 1) * bw,
+      y = m.t - 18 - r * 16,
+      right = xr + 30 <= W;
+    const edge = x =>
+      '<line class="sig-edge" x1="' + x + '" x2="' + x + '" y1="' + y + '" y2="' + base + '"/>';
+    g +=
+      '<g class="sig s' +
+      s.z +
+      '">' +
+      edge(xl) +
+      edge(xr) +
+      '<path class="sig-br" d="M' +
+      xl +
+      ',' +
+      (y + 5) +
+      'V' +
+      y +
+      'H' +
+      xr +
+      'V' +
+      (y + 5) +
+      '"/><text class="sig-lab" x="' +
+      (right ? xr + 4 : xl - 4) +
+      '" y="' +
+      (y + 4) +
+      '" text-anchor="' +
+      (right ? 'start' : 'end') +
+      '">' +
+      s.z +
+      'σ</text></g>';
+  });
   if (mu != null) g += muMark(m.l + (mu - a + 0.5) * bw, m.t, base, 'μ');
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
   const leg =
@@ -500,6 +540,11 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, sc
   if (hasA && !scheme) leg.unshift(['background:var(--c2)', 'Ablehnungsbereich ' + tex('A')]);
   if (hasK && !kOut) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
   if (mu != null) leg.push([muSw, 'Erwartungswert ' + tex(muTex(mu, '\\mu'))]);
+  for (const s of sig)
+    leg.push([
+      'width:18px;height:0;border-radius:0;border-top:2px dashed var(--s' + s.z + ');vertical-align:4px',
+      s.z + 'σ-Umgebung: ' + tex(s.a + ' \\le X \\le ' + s.b)
+    ]);
   const note = kOut
     ? '<p class="chart-note">' +
       tex('X = ' + k) +
@@ -527,12 +572,19 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, sc
   chartDownloads(el, chartFile(el), () => {
     let s = 0;
     return [
-      ['k', 'P(X = k)', 'P(X ≤ k)', ...(hasA ? ['im Ablehnungsbereich A'] : [])],
+      [
+        'k',
+        'P(X = k)',
+        'P(X ≤ k)',
+        ...(hasA ? ['im Ablehnungsbereich A'] : []),
+        ...sig.map(u => 'in ' + u.z + 'σ-Umgebung')
+      ],
       ...Array.from({ length: nn + 1 }, (_, i) => [
         i,
         pmf[i],
         Math.min(1, (s += pmf[i])),
-        ...(hasA ? [inA(i) ? 'ja' : 'nein'] : [])
+        ...(hasA ? [inA(i) ? 'ja' : 'nein'] : []),
+        ...sig.map(u => (i >= u.a && i <= u.b ? 'ja' : 'nein'))
       ])
     ];
   });

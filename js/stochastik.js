@@ -364,8 +364,69 @@ function calcHist() {
     if (k !== null && !Number.isInteger(k)) throw new Error('k muss eine ganze Zahl sein');
     const pmf = new Float64Array(nn + 1);
     for (let i = 0; i <= nn; i++) pmf[i] = binomPmf(nn, p, i);
-    out.innerHTML = '';
-    drawHist({ nn, pmf, k, PP: 'P^{' + nn + '}_{' + dT(p) + '}', mu: $('#hmu').checked ? nn * p : null });
+    const PP = 'P^{' + nn + '}_{' + dT(p) + '}',
+      mu = nn * p,
+      sd = Math.sqrt(nn * p * (1 - p));
+    /* σ-Umgebungen: untere Grenze aufrunden, obere abrunden (nur ganze k innerhalb des Intervalls) */
+    const sig = [...document.querySelectorAll('#hopts .hsig:checked')].map(c => {
+      const z = +c.value,
+        lo = mu - z * sd,
+        hi = mu + z * sd,
+        a = Math.max(0, Math.ceil(lo - 1e-9)),
+        b = Math.min(nn, Math.floor(hi + 1e-9));
+      let P = 0;
+      for (let i = a; i <= b; i++) P += pmf[i];
+      return { z, lo, hi, a, b, P: Math.min(1, P) };
+    });
+    let html = '';
+    if (sig.length) {
+      const d2 = x => (Math.round(x * 100) / 100).toFixed(2).replace('.', '{,}');
+      const pct = x => String(Math.round(x * 1000) / 10).replace('.', '{,}') + '\\,\\%';
+      const items = [
+        [m('\\mu = n \\cdot p'), V(mu)],
+        [m('\\sigma = \\sqrt{n \\cdot p \\cdot (1-p)}'), V(sd)]
+      ];
+      for (const s of sig) {
+        const zs = s.z > 1 ? s.z : '';
+        items.push([
+          m('\\mu \\pm ' + zs + '\\sigma'),
+          tex(
+            '\\left[\\mu - ' +
+              zs +
+              '\\sigma;\\, \\mu + ' +
+              zs +
+              '\\sigma\\right] \\approx \\left[' +
+              d2(s.lo) +
+              ';\\, ' +
+              d2(s.hi) +
+              '\\right]'
+          ) +
+            '<br>' +
+            tex(
+              PP +
+                '(' +
+                s.a +
+                ' \\le X \\le ' +
+                s.b +
+                ') \\approx ' +
+                decFmt(s.P).tex +
+                ' \\approx ' +
+                pct(s.P)
+            )
+        ]);
+      }
+      html = resList(items);
+      html +=
+        '<p class="chart-note">Gerundet wird nach innen: untere Grenze aufrunden, obere Grenze abrunden.' +
+        (sd > 3
+          ? ''
+          : ' Die Laplace-Bedingung ' +
+            tex('\\sigma > 3') +
+            ' ist nicht erfüllt, die σ-Regeln gelten nur grob.') +
+        '</p>';
+    }
+    out.innerHTML = html;
+    drawHist({ nn, pmf, k, PP, mu: $('#hmu').checked ? mu : null, sig });
   } catch (e) {
     out.innerHTML = errBox(e);
     drawHist(null);

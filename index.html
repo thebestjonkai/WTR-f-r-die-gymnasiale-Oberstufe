@@ -259,10 +259,15 @@
                 <label class="fld"><span data-tex="p"></span><input id="hp" value="0.3" /></label>
                 <label class="fld"><span data-tex="k"></span><input id="hk" value="" /></label>
               </div>
-              <label class="chk"
-                ><input type="checkbox" id="hmu" /> Erwartungswert
-                <span data-tex="\mu"></span> einzeichnen</label
-              >
+              <div class="chk-row" id="hopts">
+                <label class="chk"
+                  ><input type="checkbox" id="hmu" /> Erwartungswert
+                  <span data-tex="\mu"></span> einzeichnen</label
+                >
+                <label class="chk"><input type="checkbox" class="hsig" value="1" /> 1σ-Umgebung</label>
+                <label class="chk"><input type="checkbox" class="hsig" value="2" /> 2σ-Umgebung</label>
+                <label class="chk"><input type="checkbox" class="hsig" value="3" /> 3σ-Umgebung</label>
+              </div>
               <div id="hiout"></div>
               <div class="chart" id="hchart"></div>
             </div>
