@@ -10,6 +10,8 @@ Schreibweise und Verfahren orientieren sich am TI-30X Pro. Keine Build-Schritte,
 index.html      Nur Markup: Reiter, Eingabefelder, leere Ausgabe-Container
 style.css       Alle Styles, gegliedert in 6 Abschnitte (Tokens, Layout, Werkzeugpult, Tabellen, Diagramme, Kurvendiskussion/Gauß/Test)
 js/             Eigene Skripte, klassisch (keine ES-Module), in fester Reihenfolge geladen
+favicon.svg     Tab-Symbol (Wurzelzeichen mit Haken auf #1c64a6); favicon-32.png und apple-touch-icon.png
+                sind daraus gerastert – bei Änderungen alle drei anpassen
 .prettierrc     Formatierung (printWidth 110, einfache Anführungszeichen)
 ```
 
