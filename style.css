@@ -507,21 +507,34 @@ h3.case {
   stroke-width: 2.2;
   stroke-linejoin: round;
 }
+/* Kurvendiskussion: alle Graphen durchgezogen, nur die Farbe unterscheidet sie (dazu Beschriftung am Kurvenende).
+   f blau, f' rot, f'' grün, f''' gelb, F türkis – mit dem Farbsehschwäche-Validator geprüft (alle Paare ΔE ≥ 8,3). */
+#pchart {
+  --c1: #257de0;
+  --c2: #ec4647;
+  --c3: #008a17;
+  --c4: #f2a600;
+  --c5: #00b894;
+}
 .chart .fn0 {
   stroke: var(--c1);
 }
 .chart .fn1 {
   stroke: var(--c2);
-  stroke-dasharray: 9 5;
 }
 .chart .fn2 {
   stroke: var(--c3);
-  stroke-dasharray: 2 5;
-  stroke-linecap: round;
 }
 .chart .fn3 {
   stroke: var(--c4);
-  stroke-dasharray: 12 4 2 4;
+}
+.chart .fnlab {
+  fill: var(--ink);
+  font: italic 600 15px var(--f-body);
+  stroke: #ffffff;
+  stroke-width: 3;
+  paint-order: stroke;
+  pointer-events: none;
 }
 .chart .axis0 {
   stroke: var(--ink);
@@ -556,13 +569,13 @@ i.ln,
   vertical-align: 5px;
 }
 i.ln1 {
-  border-top: 2.5px dashed var(--c2) !important;
+  border-top-color: var(--c2) !important;
 }
 i.ln2 {
-  border-top: 3px dotted var(--c3) !important;
+  border-top-color: var(--c3) !important;
 }
 i.ln3 {
-  border-top: 2.5px dashed var(--c4) !important;
+  border-top-color: var(--c4) !important;
 }
 .fnleg {
   gap: 6px 26px;
@@ -876,13 +889,12 @@ footer.fine {
 }
 .chart .fn4 {
   stroke: var(--c5);
-  stroke-dasharray: 14 4 3 4 3 4;
 }
 .chart .fd4 {
   fill: var(--c5);
 }
 i.ln4 {
-  border-top: 2.5px dashed var(--c5) !important;
+  border-top-color: var(--c5) !important;
 }
 /* Kurvendiskussion: Auswahl der Graphen */
 .chk-row {

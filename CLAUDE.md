@@ -54,13 +54,17 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Punkte als `\left(x\;\middle|\;{y}\right)`. Die y-Koordinate steht in `{}`, damit ein Minus nicht als Rechenzeichen gesetzt wird.
 - Intervalle in deutscher Schreibweise: `\left[-3;\, \infty\right[`.
 - Farben nur über die CSS-Tokens in `style.css` (helles und dunkles Theme). Diagrammfarben `--c1` bis `--c4` sind mit dem
-  Farbsehschwäche-Validator geprüft; die Ableitungen unterscheiden sich zusätzlich durch Strichmuster.
+  Farbsehschwäche-Validator geprüft.
 - Alle Diagrammflächen (`.chart`: Histogramme, Normalverteilung, Kurvendiskussion) sind in beiden Themes **immer weiß**;
   dort sind die Tokens auf feste helle Werte gesetzt (`style.css`, Abschnitt 5).
 - Jedes Diagramm bekommt am Ende der Zeichenfunktion `chartDownloads(el, name, rows)`: Knöpfe CSV (Semikolon,
   Dezimalkomma, für deutsches Excel), SVG (Stile eingebettet, Legende als Unicode-Text) und PNG (doppelte Auflösung).
 - Kurvendiskussion: Haken für F (Stammfunktion mit `C = 0`, Vorgabe aus), f, f', f'', f''' (Vorgabe an).
-  F ist violett (`--c5`) strich-punkt-punkt; der x-/y-Bereich richtet sich nur nach den gewählten Graphen.
+  Alle Graphen **durchgezogen**, nur verschiedene Farben (in `#pchart` eigene Tokens): f blau, f' rot, f'' grün,
+  f''' gelb, F türkis – mit dem Farbsehschwäche-Validator als Fünfergruppe geprüft (alle Paare ΔE ≥ 8,3). Weil Gelb
+  und Türkis auf Weiß wenig Kontrast haben, trägt jeder Graph am rechten Ende seine Beschriftung (f, f′, …).
+  Ausschnitt: y-Bereich nach der Leitfunktion (f, sonst die erste gewählte) an ihren markanten Stellen
+  (Nullstellen, Extrema, Wendestellen, x = 0) plus Rand; andere Graphen werden abgeschnitten.
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 

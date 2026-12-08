@@ -919,6 +919,7 @@ const SVG_PROPS = [
   'stroke-linecap',
   'stroke-linejoin',
   'opacity',
+  'paint-order',
   'font-size',
   'font-style',
   'font-weight'

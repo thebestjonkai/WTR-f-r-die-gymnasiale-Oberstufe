@@ -25,6 +25,7 @@ const pInteg = c => [...c.map((a, i) => a / (c.length - i)), 0];
 /** Graphen: Index 0–3 = f bis f''', 4 = Stammfunktion F. Reihenfolge in Legende und CSV: F, f, f', f'', f'''. */
 const P_ORDER = [4, 0, 1, 2, 3];
 const P_NAMES = ['f(x)', "f'(x)", "f''(x)", "f'''(x)", 'F(x)'];
+const P_SHORT = ['f', 'f′', 'f″', 'f‴', 'F'];
 /** Per Haken gewählte Graphen (#pshow). */
 const polyShown = () =>
   P_ORDER.filter(k => {
@@ -48,8 +49,15 @@ function drawPoly(c) {
     return;
   }
   const fs = ks.map(k => all[k]);
-  // x-Bereich: alle Nullstellen der gewählten Funktionen plus Rand
-  const pts = fs.flatMap(realRoots).filter(isFinite);
+  /* Leitfunktion für den Ausschnitt: f, wenn gewählt, sonst die erste gewählte Funktion.
+     Ihre Nullstellen, Extrema, Wendestellen und der y-Achsenabschnitt sollen gut zu sehen sein. */
+  let lead = ks.includes(0) ? c : fs[0];
+  while (lead.length > 1 && lead[0] === 0) lead = lead.slice(1);
+  const ld1 = pDeriv(lead),
+    ld2 = pDeriv(ld1);
+  const keyX = [...realRoots(lead), ...realRoots(ld1), ...realRoots(ld2)].filter(isFinite);
+  // x-Bereich: Nullstellen der gewählten Funktionen und markante Stellen der Leitfunktion plus Rand
+  const pts = [...fs.flatMap(realRoots), ...keyX].filter(isFinite);
   let x0, x1;
   if (pts.length) {
     x0 = Math.min(...pts);
@@ -69,13 +77,20 @@ function drawPoly(c) {
   const N = 400,
     xs = Array.from({ length: N + 1 }, (_, i) => x0 + ((x1 - x0) * i) / N);
   const vals = fs.map(f => xs.map(x => pEval(f, x)));
-  let y0 = Math.min(0, ...vals.flat()),
-    y1 = Math.max(0, ...vals.flat());
+  /* y-Bereich nach der Leitfunktion: ab Grad 2 ihre Werte an den markanten Stellen (Nullstellen, Extrema,
+     Wendepunkte, x = 0), sonst ihr Verlauf im ganzen x-Bereich. Andere Graphen werden am Rand abgeschnitten,
+     damit sie die Leitfunktion nicht flach drücken. */
+  const ys =
+    lead.length >= 3
+      ? [0, ...keyX].filter(x => x >= x0 && x <= x1).map(x => pEval(lead, x))
+      : xs.map(x => pEval(lead, x));
+  let y0 = Math.min(0, ...ys),
+    y1 = Math.max(0, ...ys);
   if (y1 - y0 < 1e-9) {
     y0 -= 1;
     y1 += 1;
   }
-  const yp = (y1 - y0) * 0.06;
+  const yp = (y1 - y0) * (lead.length >= 3 ? 0.18 : 0.06);
   y0 -= yp;
   y1 += yp;
   const W = chartW(el),
@@ -135,6 +150,30 @@ function drawPoly(c) {
   const j0 = ks.indexOf(0);
   if (j0 >= 0) g += fnPath(0, vals[j0]);
   g += '</g>';
+  /* Beschriftung am rechten Ende jedes sichtbaren Graphen, damit die Zuordnung nicht nur an der Farbe hängt */
+  const labs = [];
+  ks.forEach((k, j) => {
+    for (let i = N; i >= 0; i--) {
+      const v = vals[j][i];
+      if (v >= y0 && v <= y1) {
+        labs.push({ k, x: X(xs[i]), y: Math.max(m.t + 14, Y(v) - 6) });
+        break;
+      }
+    }
+  });
+  labs.sort((p, q) => p.y - q.y);
+  for (let i = 1; i < labs.length; i++)
+    if (Math.abs(labs[i].x - labs[i - 1].x) < 40 && labs[i].y - labs[i - 1].y < 15)
+      labs[i].y = labs[i - 1].y + 15;
+  for (const l of labs)
+    g +=
+      '<text class="fnlab" x="' +
+      (l.x - 4) +
+      '" y="' +
+      l.y +
+      '" text-anchor="end">' +
+      P_SHORT[l.k] +
+      '</text>';
   g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
   for (const k of ks) g += '<circle class="pdot fd' + k + '" r="4" visibility="hidden"/>';
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
