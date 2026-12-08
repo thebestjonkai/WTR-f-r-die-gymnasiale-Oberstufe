@@ -89,8 +89,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
      - untereinander (`binomHisto` zweimal): zweites Histogramm für `B_{n;p_1}` direkt darunter, beide mit gleicher
        k-Achse und gleichem Maßstab, Unterschrift „Gilt H_0: …“ bzw. „Gilt p = p_1: …“
   - Ohne Fehler 2. Art bleibt das Histogramm blau/orange/türkis.
-  - Erwartungswert in jedem Histogramm als **violette** senkrechte Linie (`--mu`, weißer Rand) mit Beschriftung
-    `μ` bzw. `μ₁`, Wert in der Legende.
+  - Im Reiter Binomialverteilung wird μ nur berechnet, **nicht** ins Histogramm eingezeichnet. Die violette μ-Linie
+    (`--mu`, weißer Rand, Wert in der Legende) gibt es nur im Unterreiter „Histogramm“.
 - Signifikanzniveau: `\widehat{\alpha}`, Irrtumswahrscheinlichkeit: `\alpha`.
 - Kurvendiskussion in der Reihenfolge: Definitionsbereich, Wertebereich, Verhalten im Unendlichen
   („für `x \rightarrow \infty`: `f(x) \rightarrow \infty`“, darunter `x \rightarrow -\infty`), Schnittpunkte mit den Achsen,

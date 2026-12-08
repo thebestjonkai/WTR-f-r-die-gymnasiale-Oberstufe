@@ -157,7 +157,6 @@ function drawHist(d) {
     rej: null,
     PP,
     mu,
-    muLab: 'μ',
     scheme: null,
     cap: ''
   });
@@ -179,13 +178,13 @@ function drawBinom(d) {
     $('#bview').hidden = true;
     return;
   }
-  const { nn, pmf, k, rej, alt, mu } = d;
+  const { nn, pmf, k, rej, alt } = d;
   const { frame, hasK, kOut } = binomFrame(nn, alt ? [pmf, alt.pmf] : [pmf], k, rej);
   $('#bview').hidden = !alt;
   if (alt && binomView === 'overlay') {
     el2.hidden = true;
     el2.innerHTML = '';
-    binomOverlay(el, frame, { nn, rej, h0: { pmf, PP: d.PP, pT: d.pT, mu }, h1: alt });
+    binomOverlay(el, frame, { nn, rej, h0: { pmf, PP: d.PP, pT: d.pT }, h1: alt });
     return;
   }
   const cap = (txt, dist) =>
@@ -203,8 +202,6 @@ function drawBinom(d) {
     kOut,
     rej,
     PP: d.PP,
-    mu,
-    muLab: 'μ',
     scheme: alt ? 'h0' : null,
     cap: alt ? cap('Gilt ' + tex('H_0'), d.pT) : ''
   });
@@ -217,8 +214,6 @@ function drawBinom(d) {
       kOut: false,
       rej,
       PP: alt.PP,
-      mu: alt.mu,
-      muLab: 'μ₁',
       scheme: 'h1',
       cap: cap('Gilt ' + tex('p = ' + alt.pT), alt.pT)
     });
@@ -320,7 +315,6 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
       i +
       '</text>';
   g += '<text class="tick" x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">k</text>';
-  g += muMark(X(h0.mu) + bw / 2, m.t, base, 'μ') + muMark(X(h1.mu) + bw / 2, m.t, base, 'μ₁');
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
   const sw = c =>
     'background:color-mix(in srgb, var(' +
@@ -333,8 +327,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
     [sw('--h0'), 'Gilt ' + tex('H_0') + ': ' + dist(h0.pT)],
     ['background:var(--ha)', 'Fehler 1. Art ' + tex('\\alpha')],
     [sw('--h1'), 'Gilt ' + tex('p = ' + h1.pT) + ': ' + dist(h1.pT)],
-    ['background:var(--hb)', 'Fehler 2. Art ' + tex('\\beta')],
-    [muSw, 'Erwartungswerte ' + tex(muTex(h0.mu, '\\mu')) + ', ' + tex(muTex(h1.mu, '\\mu_1'))]
+    ['background:var(--hb)', 'Fehler 2. Art ' + tex('\\beta')]
   ];
   el.innerHTML =
     legendHtml(leg) +
@@ -405,7 +398,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
 }
 
 /** Zeichnet ein Histogramm in el; frame = gemeinsamer Ausschnitt {a, b} und Höchstwert mx. */
-function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu, muLab, scheme, cap }) {
+function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu = null, scheme, cap }) {
   const beta = scheme === 'h1';
   const W = chartW(el),
     H = 280,
@@ -487,7 +480,7 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu, muLab, sc
       i +
       '</text>';
   g += '<text class="tick" x="' + (W - m.r) + '" y="' + (H - 4) + '" text-anchor="end">k</text>';
-  g += muMark(m.l + (mu - a + 0.5) * bw, m.t, base, muLab);
+  if (mu != null) g += muMark(m.l + (mu - a + 0.5) * bw, m.t, base, 'μ');
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
   const leg =
     scheme === 'h0'
@@ -506,7 +499,7 @@ function binomHisto(el, { a, b, mx }, { nn, pmf, k, kOut, rej, PP, mu, muLab, sc
         : [['background:var(--c1)', (hasK && !kOut) || hasA ? 'übrige Werte' : tex(PP + '(X = k)')]];
   if (hasA && !scheme) leg.unshift(['background:var(--c2)', 'Ablehnungsbereich ' + tex('A')]);
   if (hasK && !kOut) leg.unshift(['background:var(--c3)', tex('X = ' + k)]);
-  leg.push([muSw, 'Erwartungswert ' + tex(muTex(mu, muLab === 'μ' ? '\\mu' : '\\mu_1'))]);
+  if (mu != null) leg.push([muSw, 'Erwartungswert ' + tex(muTex(mu, '\\mu'))]);
   const note = kOut
     ? '<p class="chart-note">' +
       tex('X = ' + k) +

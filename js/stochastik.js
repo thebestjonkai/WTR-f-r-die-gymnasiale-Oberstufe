@@ -277,7 +277,7 @@ function calcBinom() {
     hout.innerHTML = errBox(e);
     $('#beout').innerHTML = '';
   } finally {
-    drawBinom({ nn, pmf, k: kSel, rej, PP, pT: dT(p), alt, mu: nn * p });
+    drawBinom({ nn, pmf, k: kSel, rej, PP, pT: dT(p), alt });
   }
 }
 
@@ -346,7 +346,7 @@ function renderBeta({ nn, p, type, accLo, accHi, pct }) {
       '<div class="ht-alpha">' +
       tex('\\beta = ' + f + val, true) +
       '</div>';
-    return { pmf: pmf1, PP: P1, pT: dT(p1), mu: nn * p1 };
+    return { pmf: pmf1, PP: P1, pT: dT(p1) };
   } catch (e) {
     box.innerHTML = errBox(e);
     return null;
