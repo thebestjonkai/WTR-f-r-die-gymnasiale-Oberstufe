@@ -31,6 +31,11 @@ function segInit(group, cb) {
 segInit('eqmode', v => {
   ['poly', 'lgs', 'num'].forEach(k => ($('#eq-' + k).hidden = k !== v));
 });
+/* Kurvendiskussion mit Winkelfunktionen: Beschriftung der x-Achse */
+segInit('punit', v => {
+  polyUnit = v;
+  calcPoly();
+});
 segInit('lgsn', v => {
   lgsN = +v;
   resizeLgs();

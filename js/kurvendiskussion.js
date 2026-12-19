@@ -62,6 +62,86 @@ function polyModel(c) {
     }
   };
 }
+/**
+ * Teilstriche der x-Achse (x im Bogenmaß) für unit 'rad' (Dezimalzahlen), 'deg' (Grad, z. B. 90°) oder
+ * 'pi' (Vielfache von π, z. B. 3π/2). n: gewünschte Anzahl, step/fmt: Schritt und Format für 'rad'.
+ */
+function kdTicks(unit, x0, x1, n, step, fmt) {
+  const out = [];
+  if (unit === 'rad') {
+    for (let v = Math.ceil(x0 / step) * step; v <= x1; v += step)
+      out.push({ x: v, label: Math.abs(v) > step / 1e6 ? fmt(v, step) : '' });
+    return out;
+  }
+  const u = unit === 'deg' ? Math.PI / 180 : Math.PI, // Wert einer Einheit im Bogenmaß
+    span = (x1 - x0) / u / n;
+  const steps =
+    unit === 'deg'
+      ? [1, 2, 5, 10, 15, 30, 45, 90, 180, 360, 720, 1800, 3600, 7200, 18000, 36000]
+      : [1 / 12, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  const st = steps.find(s => s >= span) || steps[steps.length - 1];
+  for (let i = Math.ceil(x0 / u / st); i * st <= x1 / u + 1e-9; i++) {
+    const v = i * st;
+    let label = '';
+    if (Math.abs(v) > 1e-9) {
+      if (unit === 'deg')
+        label =
+          String(Number(v.toPrecision(6)))
+            .replace('.', ',')
+            .replace('-', '−') + '°';
+      else {
+        const q = rat(v, 24, 1e-9);
+        label =
+          (q.p < 0 ? '−' : '') +
+          (Math.abs(q.p) === 1 ? '' : Math.abs(q.p)) +
+          'π' +
+          (q.q === 1 ? '' : '/' + q.q);
+      }
+    }
+    out.push({ x: v * u, label });
+  }
+  return out;
+}
+/**
+ * Beschriftung am rechten Ende jedes sichtbaren Graphen (Pixel, text-anchor end). clear = false, wenn sie nicht
+ * eindeutig ist: Beschriftungen mussten auseinandergeschoben werden, zwei Kurvenenden liegen dicht beieinander
+ * (unter 60 px waagerecht und 30 px senkrecht), oder eine fremde Kurve liegt näher bzw. dichter als 12 px daneben. Dann zeichnet drawPoly stattdessen eine Legende
+ * neben das Koordinatensystem.
+ */
+function endLabels(ks, vals, xs, X, Y, y0, y1, top) {
+  const px = vals.map(v => v.flatMap((y, i) => (y >= y0 && y <= y1 ? [{ x: X(xs[i]), y: Y(y) }] : [])));
+  const labs = [];
+  ks.forEach((k, j) => {
+    const p = px[j][px[j].length - 1];
+    if (p) labs.push({ k, j, x: p.x, y: Math.max(top + 14, p.y - 6) });
+  });
+  labs.sort((p, q) => p.y - q.y);
+  let clear = true;
+  for (let i = 1; i < labs.length; i++)
+    if (Math.abs(labs[i].x - labs[i - 1].x) < 40 && labs[i].y - labs[i - 1].y < 15) {
+      labs[i].y = labs[i - 1].y + 15;
+      clear = false;
+    }
+  const dist = (bx, pts) =>
+    Math.min(
+      Infinity,
+      ...pts.map(o => Math.hypot(Math.max(bx.l - o.x, 0, o.x - bx.r), Math.max(bx.t - o.y, 0, o.y - bx.b)))
+    );
+  const boxes = labs.map(l => {
+    const w = 9 + 6 * (P_SHORT[l.k].length - 1);
+    return { l: l.x - 4 - w, r: l.x - 4, t: l.y - 12, b: l.y + 3 };
+  });
+  labs.forEach((l, n) => {
+    const bx = boxes[n],
+      own = dist(bx, px[l.j]),
+      other = Math.min(Infinity, ...px.map((p, j) => (j === l.j ? Infinity : dist(bx, p))));
+    if (other < 12 || other < own + 6) clear = false;
+    // zwei Kurvenenden dicht beieinander: welche Beschriftung gehört zu welcher Kurve?
+    for (const q of labs.slice(n + 1))
+      if (Math.abs(q.x - l.x) < 60 && Math.abs(q.y - l.y) < 30) clear = false;
+  });
+  return { labs, clear };
+}
 /** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; Ausschnitt aus den markanten Punkten aller gewählten.
  *  md: Polynom (Koeffizienten) oder Modell aus polyModel / fnModel. */
 function drawPoly(md) {
@@ -73,6 +153,10 @@ function drawPoly(md) {
     return;
   }
   if (Array.isArray(md)) md = polyModel(md);
+  // ohne Haken „farbig“: alle Graphen schwarz, unterschieden durch die Linienart (style.css, .bw)
+  const bw = !$('#pcolor').checked;
+  el.classList.toggle('bw', bw);
+  $('#pleg').classList.toggle('bw', bw);
   const wanted = polyShown(),
     ks = wanted.filter(k => md.fn(k));
   const noF =
@@ -114,9 +198,13 @@ function drawPoly(md) {
     x0 = Math.max(x0, md.win[0]);
     x1 = Math.min(x1, md.win[1]);
   }
-  const N = 400,
+  const N = 400;
+  let xs, vals;
+  const sample = () => {
     xs = Array.from({ length: N + 1 }, (_, i) => x0 + ((x1 - x0) * i) / N);
-  const vals = fs.map(f => xs.map(x => f(x)));
+    vals = fs.map(f => xs.map(x => f(x)));
+  };
+  sample();
   /* y-Bereich: Werte an allen markanten Punkten; nur bei lauter Geraden der Verlauf im ganzen x-Bereich.
      Freie Funktionen zusätzlich mit den Werten am Rand des Ausschnitts (sonst wäre z. B. e^x nur ein Strich),
      aber höchstens um die doppelte Spanne der markanten Punkte darüber hinaus, damit diese erkennbar bleiben. */
@@ -142,14 +230,41 @@ function drawPoly(md) {
     y0 -= yp;
     y1 += yp;
   }
-  chartState.pCur = { x0, x1, y0, y1 }; // zum Festhalten, wenn ein Schieberegler gezogen wird
   const W = chartW(el),
     H = Math.round(Math.min(420, Math.max(280, W * 0.55))),
-    m = { l: 50, r: 14, t: 12, b: 34 };
+    m = { l: 50, r: 14, t: 12, b: 34 },
+    LEG_W = 70;
+  /* Automatischer Ausschnitt: beide Achsen gleich skaliert (1 Einheit = gleich viele Pixel). Die Achse mit dem
+     größeren Maßstab wird um ihre Mitte aufgeweitet; true, wenn sich der x-Bereich geändert hat. */
+  const fit = () => {
+    const kx = (W - m.l - m.r) / (x1 - x0),
+      ky = (H - m.t - m.b) / (y1 - y0);
+    if (kx > ky * 1.0001) {
+      const c = (x0 + x1) / 2,
+        h = (W - m.l - m.r) / ky / 2;
+      [x0, x1] = [c - h, c + h];
+      return true;
+    }
+    if (ky > kx * 1.0001) {
+      const c = (y0 + y1) / 2,
+        h = (H - m.t - m.b) / kx / 2;
+      [y0, y1] = [c - h, c + h];
+    }
+    return false;
+  };
+  if (!view && fit()) sample();
+  const Y = y => m.t + ((y1 - y) / (y1 - y0)) * (H - m.t - m.b);
+  // Beschriftung am Kurvenende, wenn sie eindeutig ist; sonst Legende rechts neben dem Koordinatensystem
+  const pw0 = W - m.l - m.r,
+    lab = endLabels(ks, vals, xs, x => m.l + ((x - x0) / (x1 - x0)) * pw0, Y, y0, y1, m.t);
+  if (!lab.clear) {
+    m.r += LEG_W;
+    if (!view) fit(); // schmalere Zeichenfläche: nur der y-Bereich wächst, die Kurven bleiben
+  }
+  chartState.pCur = { x0, x1, y0, y1 }; // zum Festhalten, wenn ein Schieberegler gezogen wird
   const pw = W - m.l - m.r,
     ph = H - m.t - m.b;
-  const X = x => m.l + ((x - x0) / (x1 - x0)) * pw,
-    Y = y => m.t + ((y1 - y) / (y1 - y0)) * ph;
+  const X = x => m.l + ((x - x0) / (x1 - x0)) * pw;
   const xStep = niceStep((x1 - x0) / Math.max(4, Math.floor(pw / 70))),
     yStep = niceStep((y1 - y0) / Math.max(3, Math.floor(ph / 50)));
   const fmt = (v, st) => fmtTick(Math.abs(v) < st / 1e6 ? 0 : v, st).replace('-', '−');
@@ -165,16 +280,19 @@ function drawPoly(md) {
     '"/></clipPath></defs>';
   const yAxisX = x0 <= 0 && x1 >= 0 ? X(0) : m.l,
     xAxisY = y0 <= 0 && y1 >= 0 ? Y(0) : m.t + ph;
-  for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1; v += xStep) {
-    g += '<line class="grid" x1="' + X(v) + '" x2="' + X(v) + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-    if (Math.abs(v) > xStep / 1e6)
+  // x-Achse bei Winkelfunktionen wahlweise in Grad oder Vielfachen von π beschriftet (md.unit)
+  const unit = md.unit || 'rad';
+  for (const t of kdTicks(unit, x0, x1, Math.max(4, Math.floor(pw / 70)), xStep, fmt)) {
+    g +=
+      '<line class="grid" x1="' + X(t.x) + '" x2="' + X(t.x) + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
+    if (t.label)
       g +=
         '<text class="tick" x="' +
-        X(v) +
+        X(t.x) +
         '" y="' +
         Math.min(m.t + ph + 16, xAxisY + 16) +
         '" text-anchor="middle">' +
-        fmt(v, xStep) +
+        t.label +
         '</text>';
   }
   for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
@@ -200,22 +318,27 @@ function drawPoly(md) {
   const j0 = ks.indexOf(0);
   if (j0 >= 0) g += fnPath(0, vals[j0]);
   g += '</g>';
-  /* Beschriftung am rechten Ende jedes sichtbaren Graphen, damit die Zuordnung nicht nur an der Farbe hängt */
-  const labs = [];
-  ks.forEach((k, j) => {
-    for (let i = N; i >= 0; i--) {
-      const v = vals[j][i];
-      if (v >= y0 && v <= y1) {
-        labs.push({ k, x: X(xs[i]), y: Math.max(m.t + 14, Y(v) - 6) });
-        break;
-      }
-    }
-  });
-  labs.sort((p, q) => p.y - q.y);
-  for (let i = 1; i < labs.length; i++)
-    if (Math.abs(labs[i].x - labs[i - 1].x) < 40 && labs[i].y - labs[i - 1].y < 15)
-      labs[i].y = labs[i - 1].y + 15;
-  for (const l of labs)
+  /* Beschriftung am rechten Ende jedes Graphen, damit die Zuordnung nicht nur an der Farbe hängt;
+     ist sie nicht eindeutig, eine Legende wie bei GeoGebra rechts daneben (landet so auch im Download) */
+  if (!lab.clear)
+    ks.forEach((k, n) => {
+      const lx = m.l + pw + 12,
+        ly = m.t + 12 + 22 * n;
+      g +=
+        '<line class="fn fn' +
+        k +
+        '" x1="' +
+        lx +
+        '" x2="' +
+        (lx + 22) +
+        '" y1="' +
+        ly +
+        '" y2="' +
+        ly +
+        '"/>';
+      g += '<text class="leglab" x="' + (lx + 28) + '" y="' + (ly + 5) + '">' + P_SHORT[k] + '(x)</text>';
+    });
+  for (const l of lab.clear ? lab.labs : [])
     g +=
       '<text class="fnlab" x="' +
       (l.x - 4) +
@@ -244,9 +367,9 @@ function drawPoly(md) {
   const leg = ks
     .map(
       (k, j) =>
-        '<span><i class="ln ln' +
+        '<span><svg class="lnsw" width="28" height="10" aria-hidden="true"><line class="fn fn' +
         k +
-        '"></i>' +
+        '" x1="1" y1="5" x2="27" y2="5"/></svg>' +
         tex(md.tex(k) === null ? P_NAMES[k] : P_NAMES[k] + ' = ' + md.tex(k)) +
         '</span>'
     )
@@ -259,7 +382,7 @@ function drawPoly(md) {
     '<button type="button" data-z="auto"' +
     (view ? '' : ' disabled') +
     '>Automatisch</button>' +
-    '<span class="note">Mausrad: zoomen, Ziehen: verschieben</span></div>' +
+    '<span class="note">Mausrad: zoomen (auf einer Achse nur diese), Ziehen: verschieben</span></div>' +
     noF +
     '<svg viewBox="0 0 ' +
     W +
@@ -277,7 +400,11 @@ function drawPoly(md) {
   chartDownloads(
     el,
     () => polyFileName(ks),
-    () => [['x', ...ks.map(k => P_NAMES[k])], ...xs.map((x, i) => [x, ...vals.map(v => v[i])])]
+    () => {
+      const u = { rad: 1, deg: Math.PI / 180, pi: Math.PI }[unit],
+        head = { rad: 'x', deg: 'x (Grad)', pi: 'x (Vielfache von π)' }[unit];
+      return [[head, ...ks.map(k => P_NAMES[k])], ...xs.map((x, i) => [x / u, ...vals.map(v => v[i])])];
+    }
   );
   const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit'),
@@ -288,13 +415,23 @@ function drawPoly(md) {
     chartState.pView = v;
     drawPoly(chartState.p);
   };
-  const zoomAt = (f, cx, cy) =>
+  // fx, fy: Faktor je Achse (1 = Achse bleibt), um den Punkt (cx | cy)
+  const zoomAt = (fx, fy, cx, cy) =>
     setView({
-      x0: cx + (x0 - cx) * f,
-      x1: cx + (x1 - cx) * f,
-      y0: cy + (y0 - cy) * f,
-      y1: cy + (y1 - cy) * f
+      x0: cx + (x0 - cx) * fx,
+      x1: cx + (x1 - cx) * fx,
+      y0: cy + (y0 - cy) * fy,
+      y1: cy + (y1 - cy) * fy
     });
+  /* Mauszeiger auf einer Achse (Linie oder ihre Zahlen): 'x' bzw. 'y', dann zoomt das Mausrad nur diese Achse */
+  const axisAt = e => {
+    const r = svg.getBoundingClientRect(),
+      px = ((e.clientX - r.left) * W) / r.width,
+      py = ((e.clientY - r.top) * H) / r.height,
+      onX = py >= xAxisY - 8 && py <= xAxisY + 20 && px >= m.l && px <= m.l + pw,
+      onY = px >= yAxisX - 40 && px <= yAxisX + 8 && py >= m.t && py <= m.t + ph;
+    return onX === onY ? null : onX ? 'x' : 'y';
+  };
   const toData = e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width,
@@ -307,7 +444,8 @@ function drawPoly(md) {
     const z = b.dataset.z,
       w = (x1 - x0) / 2,
       h = (y1 - y0) / 2;
-    if (z === 'in' || z === 'out') zoomAt(z === 'in' ? 1 / 1.5 : 1.5, x0 + w, y0 + h);
+    const f = z === 'in' ? 1 / 1.5 : 1.5;
+    if (z === 'in' || z === 'out') zoomAt(f, f, x0 + w, y0 + h);
     if (z === 'origin') setView({ x0: -w, x1: w, y0: -h, y1: h });
     if (z === 'auto') setView(null);
   });
@@ -315,8 +453,10 @@ function drawPoly(md) {
     'wheel',
     e => {
       e.preventDefault();
-      const p = toData(e);
-      zoomAt(e.deltaY < 0 ? 1 / 1.2 : 1.2, p.x, p.y);
+      const p = toData(e),
+        f = e.deltaY < 0 ? 1 / 1.2 : 1.2,
+        ax = axisAt(e);
+      zoomAt(ax === 'y' ? 1 : f, ax === 'x' ? 1 : f, p.x, p.y);
     },
     { passive: false }
   );
@@ -347,10 +487,20 @@ function drawPoly(md) {
     addEventListener('pointermove', move);
     addEventListener('pointerup', up);
   });
+  // Zeiger zeigt, wenn das Mausrad nur eine Achse zoomt
+  svg.addEventListener('pointermove', e => {
+    const ax = axisAt(e);
+    svg.style.cursor = ax === 'x' ? 'ew-resize' : ax === 'y' ? 'ns-resize' : '';
+    hit.style.cursor = svg.style.cursor;
+  });
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
-    const x = Number((x0 + ((px - m.l) / pw) * (x1 - x0)).toPrecision(3));
+    // Stelle auf 3 gültige Ziffern in der gewählten Einheit runden
+    const u = { rad: 1, deg: Math.PI / 180, pi: Math.PI }[unit],
+      xu = Number(((x0 + ((px - m.l) / pw) * (x1 - x0)) / u).toPrecision(3)),
+      x = xu * u,
+      xT = dT(xu) + { rad: '', deg: '^{\\circ}', pi: '\\pi' }[unit];
     xh.setAttribute('x1', X(x));
     xh.setAttribute('x2', X(x));
     xh.setAttribute('visibility', 'visible');
@@ -363,7 +513,7 @@ function drawPoly(md) {
     });
     const off = r.top - el.getBoundingClientRect().top;
     const txt =
-      tex('x = ' + dT(x)) +
+      tex('x = ' + xT) +
       ys
         .map(
           (y, j) =>
@@ -373,7 +523,7 @@ function drawPoly(md) {
             tex(
               P_NAMES[ks[j]].replace('(x)', '') +
                 '(' +
-                dT(x) +
+                xT +
                 ')' +
                 (isFinite(y) ? ' \\approx ' + dT(Number(y.toPrecision(6))) : '\\text{ nicht definiert}')
             ) +
@@ -888,16 +1038,17 @@ const kdNum = (v, full) => {
   const w = Math.abs(v) < 1e-12 ? 0 : v;
   return kdEx(w, full) || decFmt(w).tex;
 };
-function kdInterval(l, r, cl, cr) {
+function kdInterval(l, r, cl, cr, fx = kdNum) {
   return (
-    (l === -Infinity ? '\\left]-\\infty' : (cl ? '\\left[' : '\\left]') + kdNum(l)) +
+    (l === -Infinity ? '\\left]-\\infty' : (cl ? '\\left[' : '\\left]') + fx(l)) +
     ';\\, ' +
-    (r === Infinity ? '\\infty\\right[' : kdNum(r) + (cr ? '\\right]' : '\\right['))
+    (r === Infinity ? '\\infty\\right[' : fx(r) + (cr ? '\\right]' : '\\right['))
   );
 }
-const kdSet = ps => '\\left\\{' + ps.map(kdNum).join(';\\, ') + '\\right\\}';
-/** D bzw. W als LaTeX: ℝ, ℝ \ {…} oder Vereinigung von Intervallen (mit herausgenommenen Punkten). */
-function kdSetTex(runs, pts) {
+/** D bzw. W als LaTeX: ℝ, ℝ \ {…} oder Vereinigung von Intervallen (mit herausgenommenen Punkten).
+ *  fx: Zahlformat (für D im Gradmaß z. B. 90°). */
+function kdSetTex(runs, pts, fx = kdNum) {
+  const kdSet = ps => '\\left\\{' + ps.map(v => fx(v)).join(';\\, ') + '\\right\\}';
   if (runs.length === 1 && runs[0].l === -Infinity && runs[0].r === Infinity)
     return '\\mathbb{R}' + (pts.length ? ' \\setminus ' + kdSet(pts) : '');
   if (
@@ -913,7 +1064,7 @@ function kdSetTex(runs, pts) {
     .map(u => {
       if (u.l === u.r) return kdSet([u.l]);
       const inner = pts.filter(p => p > u.l && p < u.r);
-      return kdInterval(u.l, u.r, u.cl, u.cr) + (inner.length ? ' \\setminus ' + kdSet(inner) : '');
+      return kdInterval(u.l, u.r, u.cl, u.cr, fx) + (inner.length ? ' \\setminus ' + kdSet(inner) : '');
     })
     .join(' \\cup ');
 }
@@ -960,6 +1111,9 @@ function kdTerm(str) {
     return texs[k];
   };
   c.node = node;
+  c.trig =
+    node.filter(n => M.isFunctionNode(n) && /^(sin|cos|tan|sec|csc|cot)$/.test(n.fn.name) && hasX(n)).length >
+    0;
   c.str = str; // erst am Ende: bei einem Fehler oben bleibt der Speicher ungültig
   return c;
 }
@@ -967,7 +1121,14 @@ function kdTerm(str) {
 function fnGraph(str, extra) {
   const t = kdTerm(str),
     evs = [0, 1, 2, 3].map(k => kdCompile(t.der(k), extra));
-  return { fn: k => evs[k] || null, tex: t.tex, curved: () => true, xMarks: [], keys: () => [] };
+  return {
+    fn: k => evs[k] || null,
+    tex: t.tex,
+    curved: () => true,
+    xMarks: [],
+    keys: () => [],
+    unit: t.trig ? polyUnit : 'rad'
+  };
 }
 /** Modell einer frei eingegebenen Funktion für drawPoly und kdFree. */
 function fnModel(str, a, b, extra) {
@@ -1018,6 +1179,7 @@ function fnModel(str, a, b, extra) {
   return {
     fn: k => (k < 4 ? ev(k) : null),
     tex: t.tex,
+    unit: t.trig ? polyUnit : 'rad',
     curved: () => true,
     xMarks,
     win: [a, b],
@@ -1044,12 +1206,20 @@ function kdFree(md) {
   const yT = y => kdNum(Math.abs(y) < 1e-11 ? 0 : y);
   // Suche nach a + b√n kostet je Zahl einige ms: nur für die ersten Stellen
   let budget = 12;
-  const xTex = x => kdNum(x, budget-- > 0);
+  // Gradmaß gewählt (nur bei Winkelfunktionen): alle x-Werte in Grad, z. B. N(180°|0)
+  const deg = md.unit === 'deg',
+    toDeg = x => (x * 180) / Math.PI,
+    xFmt = x => (deg ? kdNum(toDeg(x)) + '^{\\circ}' : kdNum(x)),
+    xDec = x => {
+      const d = decFmt(Math.abs(x) < 1e-12 ? 0 : deg ? Number(toDeg(x).toPrecision(10)) : x);
+      return deg ? { tex: d.tex + '^{\\circ}', plain: d.plain + '°' } : d;
+    };
+  const xTex = x => (deg ? xFmt(x) : kdNum(x, budget-- > 0));
   const pt = (name, x, y) => {
     const xt = xTex(x),
       yt = yT(y);
-    let h = tex(name + '\\left(' + xt + ';\\middle|;{' + yt + '}\\right)', true);
-    const xd = decFmt(Math.abs(x) < 1e-12 ? 0 : x),
+    let h = tex(name + '\\left(' + xt + '\\;\\middle|\\;{' + yt + '}\\right)', true);
+    const xd = xDec(x),
       yd = decFmt(Math.abs(y) < 1e-11 ? 0 : y);
     if (xt !== xd.tex || yt !== yd.tex)
       h += ' <span class="approx">≈ (' + esc(xd.plain) + ' | ' + esc(yd.plain) + ')</span>';
@@ -1061,16 +1231,20 @@ function kdFree(md) {
   const sgn = (g, x, h) => [Math.sign(g(x - h)), Math.sign(g(x + h))];
   const hOf = x => 1e-5 * Math.max(1, Math.abs(x));
   const tiny = v => Math.abs(v) < 1e-8;
-  const range = 'im Bereich ' + tex(TX(a) + ' \\le x \\le ' + TX(b));
+  // Suchbereich wird im Bogenmaß eingegeben; im Gradmaß auf Zehntelgrad gerundet angezeigt
+  const rFmt = x => (deg ? decFmt(Math.round(toDeg(x) * 10) / 10).tex + '^{\\circ}' : TX(x));
+  const range = 'im Bereich ' + tex(rFmt(a) + ' \\le x \\le ' + rFmt(b));
   let html =
     '<p class="lede tight">Nullstellen, Extrema und Wendepunkte werden numerisch ' +
     range +
-    ' gesucht; Winkelfunktionen im Bogenmaß.</p>';
+    ' gesucht; Winkelfunktionen im Bogenmaß' +
+    (deg ? ', x-Werte umgerechnet ins Gradmaß' : '') +
+    '.</p>';
 
   // Definitionsbereich
   html +=
     '<h3 class="sub">Definitionsbereich</h3><div class="kd-line">' +
-    tex('D = ' + kdSetTex(dom.runs, dom.pts), true) +
+    tex('D = ' + kdSetTex(dom.runs, dom.pts, xFmt), true) +
     (dom.all ? '' : '<span class="note">numerisch ermittelt ' + range + '</span>') +
     '</div>';
 
@@ -1200,7 +1374,7 @@ function kdFree(md) {
         const t = limTex(L);
         html +=
           '<div class="kd-line">für ' +
-          tex('x \\rightarrow ' + kdNum(p) + ',\\ x ' + (s > 0 ? '>' : '<') + ' ' + kdNum(p)) +
+          tex('x \\rightarrow ' + xFmt(p) + ',\\ x ' + (s > 0 ? '>' : '<') + ' ' + xFmt(p)) +
           ':' +
           sp +
           (t === null ? 'kein Grenzwert' : tex('f(x) \\rightarrow ' + t)) +
@@ -1211,7 +1385,7 @@ function kdFree(md) {
       if (infs)
         html +=
           '<div class="kd-line"><span class="note">senkrechte Asymptote ' +
-          tex('x = ' + kdNum(p)) +
+          tex('x = ' + xFmt(p)) +
           (infs === 2 && sides.length === 2 ? ' (Polstelle)' : '') +
           '</span></div>';
       else if (
@@ -1328,9 +1502,9 @@ function kdFree(md) {
       : !isFinite(c.p) || !isFinite(c.q)
         ? ', denn D ist nicht symmetrisch zu 0'
         : ', z. B. ' +
-          tex('f(' + decFmt(-c.t).tex + ') \\approx ' + decFmt(Number(c.q.toPrecision(6))).tex) +
+          tex('f(' + xDec(-c.t).tex + ') \\approx ' + decFmt(Number(c.q.toPrecision(6))).tex) +
           ' und ' +
-          tex('f(' + decFmt(c.t).tex + ') \\approx ' + decFmt(Number(c.p.toPrecision(6))).tex);
+          tex('f(' + xDec(c.t).tex + ') \\approx ' + decFmt(Number(c.p.toPrecision(6))).tex);
   const sy = [
     [
       'zur y-Achse',

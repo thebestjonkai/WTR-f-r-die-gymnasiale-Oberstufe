@@ -68,6 +68,10 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   Alle Graphen **durchgezogen**, nur verschiedene Farben (in `#pchart` eigene Tokens): f blau, f' rot, f'' grün,
   f''' gelb, F türkis – mit dem Farbsehschwäche-Validator als Fünfergruppe geprüft (alle Paare ΔE ≥ 8,3). Weil Gelb
   und Türkis auf Weiß wenig Kontrast haben, trägt jeder Graph am rechten Ende seine Beschriftung (f, f′, …).
+  Ist sie nicht eindeutig (`endLabels`: verschoben, Kurvenenden dicht beieinander, fremde Kurve zu nah), entfallen
+  die Beschriftungen und rechts neben dem Koordinatensystem steht eine Legende (im SVG, also auch im Download).
+  Haken „farbig“ (`#pcolor`, Vorgabe an); ohne ihn alle Graphen schwarz mit Linienart (Klasse `.bw`):
+  f durchgezogen, f′ gestrichelt, f″ gepunktet, f‴ Strich-Punkt, F lang gestrichelt.
   Ausschnitt: Nullstellen, Extrema und Wendepunkte **aller** gewählten Graphen (bei f auch der y-Achsenabschnitt)
   müssen sichtbar sein; x- und y-Bereich ergeben sich aus diesen Punkten plus Rand, steile Äste schneidet der Rand ab.
   Nur wenn alle gewählten Graphen Geraden sind, zählt ihr Verlauf im ganzen x-Bereich.
@@ -76,6 +80,11 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   (`termParams`): Feld plus Schieberegler −10 … 10 (Schritt 0,1, Vorgabe 1) in `#pparams` direkt über dem Graphen, gekoppelt in `main.js`.
   Beim Ziehen nur `drawPolyFast` (einmal je Bild, Ableitungen aus `kdTerm`-Speicher, Ausschnitt festgehalten),
   die volle Rechnung `calcPoly` erst 300 ms nach der letzten Bewegung.
+- Enthält der Term sin, cos oder tan (`kdTerm(...).trig`), erscheint „x-Achse: Bogenmaß | Gradmaß | Vielfache von π“
+  (`#punit-row`, `polyUnit`, Vorgabe Bogenmaß). Gerechnet wird immer im Bogenmaß; nur die Beschriftung der x-Achse
+  (`kdTicks`), Tooltip und CSV-Spalte ändern sich, im Gradmaß zusätzlich alle x-Werte der Kurvendiskussion (N(180°|0)).
+- Automatischer Ausschnitt mit gleich skalierten Achsen (`fit` in `drawPoly`: die Achse mit dem größeren Maßstab
+  wird aufgeweitet). Mausrad über einer Achse (Linie oder ihre Zahlen) zoomt nur diese Achse.
 - Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
   Ziehen verschiebt (nicht per Touch, damit die Seite scrollt). Eigener Ausschnitt in `chartState.pView`
   (`null` = automatisch), er bleibt bei Termänderungen erhalten.

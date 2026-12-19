@@ -502,7 +502,8 @@ h3.case {
   stroke-width: 2;
   pointer-events: none;
 }
-.chart .fn {
+.chart .fn,
+.lnsw .fn {
   fill: none;
   stroke-width: 2.2;
   stroke-linejoin: round;
@@ -517,16 +518,20 @@ h3.case {
   --c4: #f2a600;
   --c5: #00b894;
 }
-.chart .fn0 {
+.chart .fn0,
+.lnsw .fn0 {
   stroke: var(--c1);
 }
-.chart .fn1 {
+.chart .fn1,
+.lnsw .fn1 {
   stroke: var(--c2);
 }
-.chart .fn2 {
+.chart .fn2,
+.lnsw .fn2 {
   stroke: var(--c3);
 }
-.chart .fn3 {
+.chart .fn3,
+.lnsw .fn3 {
   stroke: var(--c4);
 }
 .chart .fnlab {
@@ -955,8 +960,55 @@ footer.fine {
     transition: none !important;
   }
 }
-.chart .fn4 {
+.chart .fn4,
+.lnsw .fn4 {
   stroke: var(--c5);
+}
+/* Legende neben dem Koordinatensystem (wenn die Beschriftung am Kurvenende nicht eindeutig ist) */
+.chart .leglab {
+  fill: var(--ink);
+  font: italic 15px var(--f-body);
+}
+/* Linienmuster vor den Funktionsgleichungen über den Reglern */
+.lnsw {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: 3px;
+  overflow: visible;
+}
+.lnsw .fn {
+  stroke-width: 2.5;
+}
+/* Schwarz-Weiß (Haken „farbig“ aus): alle Graphen in Schwarz bzw. Schriftfarbe, unterschieden durch die Linienart:
+   f durchgezogen, f′ gestrichelt, f″ gepunktet, f‴ Strich-Punkt, F lang gestrichelt */
+.bw .fn {
+  stroke: var(--ink);
+}
+.bw .fn1 {
+  stroke-dasharray: 9 5;
+}
+.bw .fn2 {
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  stroke-width: 2.8;
+}
+.bw .fn3 {
+  stroke-dasharray: 12 4 2 4;
+}
+.bw .fn4 {
+  stroke-dasharray: 20 6;
+}
+.bw .pdot {
+  fill: var(--ink);
+}
+.bw i.ln {
+  border-top-color: var(--ink) !important;
+}
+.bw i.ln1 {
+  border-top-style: dashed;
+}
+.bw i.ln2 {
+  border-top-style: dotted;
 }
 .chart .fd4 {
   fill: var(--c5);
@@ -1172,4 +1224,15 @@ i.ln4 {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
+}
+/* Kurvendiskussion: Beschriftung der x-Achse bei Winkelfunktionen */
+#punit-row {
+  align-items: center;
+  gap: 10px;
+}
+#punit-row[hidden] {
+  display: none;
+}
+.unit-lab {
+  color: var(--muted);
 }

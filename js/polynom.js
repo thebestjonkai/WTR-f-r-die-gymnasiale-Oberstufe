@@ -47,6 +47,12 @@ function polyTerm() {
 }
 /* Parameter: jeder einzelne Buchstabe außer x, e, i (auch mit Index wie a_1), Vorgabe 1 */
 const polyParams = new Map();
+/* Beschriftung der x-Achse bei Winkelfunktionen: 'rad' (Bogenmaß), 'deg' (Gradmaß), 'pi' (Vielfache von π) */
+let polyUnit = 'rad';
+/** Auswahl „Bogenmaß | Gradmaß | Vielfache von π“ nur zeigen, wenn der Term eine Winkelfunktion enthält. */
+function showUnitChoice(on) {
+  $('#punit-row').hidden = !on;
+}
 let polyParamKey = '';
 function termParams(term) {
   let node;
@@ -347,6 +353,7 @@ function calcFree(str, extra) {
     b = evalNum(polyVals[2], 'x bis');
   if (!(b > a)) throw new Error('„x bis“ muss größer als „x von“ sein');
   const md = fnModel(str, a, b, extra);
+  showUnitChoice(kdTermCache.trig);
   $('#pprev').innerHTML = tex('f(x) = ' + md.tex(0), true);
   const nul = md.roots(0);
   $('#pout').innerHTML = nul.length
@@ -382,6 +389,7 @@ function calcPoly() {
         );
       return calcFree(s, extra);
     }
+    showUnitChoice(false);
     prev.innerHTML = tex(polyTex(c), true);
     const res = polySolve(c);
     const items = [];

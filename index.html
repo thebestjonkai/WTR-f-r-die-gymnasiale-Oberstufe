@@ -104,6 +104,16 @@
                 <label class="chk"><input type="checkbox" value="1" /> <span data-tex="f'"></span></label>
                 <label class="chk"><input type="checkbox" value="2" /> <span data-tex="f''"></span></label>
                 <label class="chk"><input type="checkbox" value="3" /> <span data-tex="f'''"></span></label>
+                <label class="chk"><input type="checkbox" id="pcolor" checked /> farbig</label>
+              </div>
+              <!-- nur bei Winkelfunktionen: Beschriftung der x-Achse -->
+              <div class="chk-row" id="punit-row" hidden>
+                <span class="unit-lab">x-Achse:</span>
+                <div class="seg" data-group="punit">
+                  <button type="button" data-val="rad" aria-pressed="true">Bogenmaß</button>
+                  <button type="button" data-val="deg" aria-pressed="false">Gradmaß</button>
+                  <button type="button" data-val="pi" aria-pressed="false">Vielfache von π</button>
+                </div>
               </div>
               <!-- Funktionsgleichungen (Legende), darunter Parameter mit Schieberegler, dann der Graph -->
               <div id="pleg"></div>
