@@ -70,6 +70,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   und Türkis auf Weiß wenig Kontrast haben, trägt jeder Graph am rechten Ende seine Beschriftung (f, f′, …).
   Ist sie nicht eindeutig (`endLabels`: verschoben, Kurvenenden dicht beieinander, fremde Kurve zu nah), entfallen
   die Beschriftungen und rechts neben dem Koordinatensystem steht eine Legende (im SVG, also auch im Download).
+  Haken „Legende“ (`#plegend`): von Hand an/aus; bei mehrdeutiger Beschriftung setzt `drawPoly` ihn selbst, außer er
+  wurde in dieser Lage abgewählt (`chartState.legOff`, gilt bis die Beschriftung wieder eindeutig ist).
   Haken „farbig“ (`#pcolor`, Vorgabe an); ohne ihn alle Graphen schwarz mit Linienart (Klasse `.bw`):
   f durchgezogen, f′ gestrichelt, f″ gepunktet, f‴ Strich-Punkt, F lang gestrichelt.
   Ausschnitt: Nullstellen, Extrema und Wendepunkte **aller** gewählten Graphen (bei f auch der y-Achsenabschnitt)

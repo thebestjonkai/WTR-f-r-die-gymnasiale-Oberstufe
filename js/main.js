@@ -165,7 +165,10 @@ axisToggle('#hyauto', '#hyrng', v => {
   $('#hym').value = Number(v.yMax.toPrecision(3));
 });
 /* Kurvendiskussion: gewählte Graphen (f bis f''', Stammfunktion F) neu zeichnen */
-$('#pshow').addEventListener('change', () => drawPoly(chartState.p));
+$('#pshow').addEventListener('change', e => {
+  if (e.target.id === 'plegend' && !e.target.checked) chartState.legOff = true; // Legende bewusst abgewählt
+  drawPoly(chartState.p);
+});
 $('#dist-binom').addEventListener('input', debounce(calcBinom, 250));
 $('#dist-norm').addEventListener('input', debounce(calcNorm, 250));
 $('#btest').addEventListener('change', calcBinom);

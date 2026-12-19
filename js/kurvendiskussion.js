@@ -257,7 +257,13 @@ function drawPoly(md) {
   // Beschriftung am Kurvenende, wenn sie eindeutig ist; sonst Legende rechts neben dem Koordinatensystem
   const pw0 = W - m.l - m.r,
     lab = endLabels(ks, vals, xs, x => m.l + ((x - x0) / (x1 - x0)) * pw0, Y, y0, y1, m.t);
-  if (!lab.clear) {
+  /* Haken „Legende“: von Hand an/aus. Ist die Beschriftung nicht eindeutig, geht er von selbst an, außer er wurde
+     in dieser Lage abgewählt (chartState.legOff, gilt bis die Beschriftung wieder eindeutig ist) */
+  const legBox = $('#plegend');
+  if (lab.clear) chartState.legOff = false;
+  else if (!chartState.legOff) legBox.checked = true;
+  const showLeg = legBox.checked;
+  if (showLeg) {
     m.r += LEG_W;
     if (!view) fit(); // schmalere Zeichenfläche: nur der y-Bereich wächst, die Kurven bleiben
   }
@@ -320,7 +326,7 @@ function drawPoly(md) {
   g += '</g>';
   /* Beschriftung am rechten Ende jedes Graphen, damit die Zuordnung nicht nur an der Farbe hängt;
      ist sie nicht eindeutig, eine Legende wie bei GeoGebra rechts daneben (landet so auch im Download) */
-  if (!lab.clear)
+  if (showLeg)
     ks.forEach((k, n) => {
       const lx = m.l + pw + 12,
         ly = m.t + 12 + 22 * n;
@@ -338,7 +344,7 @@ function drawPoly(md) {
         '"/>';
       g += '<text class="leglab" x="' + (lx + 28) + '" y="' + (ly + 5) + '">' + P_SHORT[k] + '(x)</text>';
     });
-  for (const l of lab.clear ? lab.labs : [])
+  for (const l of showLeg ? [] : lab.labs)
     g +=
       '<text class="fnlab" x="' +
       (l.x - 4) +
