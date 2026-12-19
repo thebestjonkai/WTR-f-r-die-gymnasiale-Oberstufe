@@ -64,7 +64,7 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   dort sind die Tokens auf feste helle Werte gesetzt (`style.css`, Abschnitt 5).
 - Jedes Diagramm bekommt am Ende der Zeichenfunktion `chartDownloads(el, name, rows)`: Knöpfe CSV (Semikolon,
   Dezimalkomma, für deutsches Excel), SVG (Stile eingebettet, Legende als Unicode-Text) und PNG (doppelte Auflösung).
-- Kurvendiskussion: Haken für F (Stammfunktion mit `C = 0`, Vorgabe aus), f, f', f'', f''' (Vorgabe an).
+- Kurvendiskussion: Haken für F (Stammfunktion mit `C = 0`), f, f', f'', f'''; Vorgabe: nur f an.
   Alle Graphen **durchgezogen**, nur verschiedene Farben (in `#pchart` eigene Tokens): f blau, f' rot, f'' grün,
   f''' gelb, F türkis – mit dem Farbsehschwäche-Validator als Fünfergruppe geprüft (alle Paare ΔE ≥ 8,3). Weil Gelb
   und Türkis auf Weiß wenig Kontrast haben, trägt jeder Graph am rechten Ende seine Beschriftung (f, f′, …).
@@ -79,6 +79,10 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
   Ziehen verschiebt (nicht per Touch, damit die Seite scrollt). Eigener Ausschnitt in `chartState.pView`
   (`null` = automatisch), er bleibt bei Termänderungen erhalten.
+- Funktionsgleichungen (Legende) stehen in `#pleg` über den Parameter-Schiebereglern, nicht im Diagramm; das
+  heruntergeladene Bild enthält nur die Graphen mit Beschriftung am Kurvenende. Dateiname (`polyFileName`) aus
+  den gezeichneten Graphen in der Reihenfolge F, f, f′ …: `F(x); f(x)=Term; f´(x); f´´(x); f´´´(x)`, Term wie
+  eingegeben; ist f nicht gezeichnet, steht `[f(x)=Term]` in eckigen Klammern.
 - KaTeX zeichnet Wurzeln als SVG: Diagramm-Regeln und -Abfragen deshalb mit `svg:not(.katex svg)`.
 - Freie Funktionen (kein Polynom bis Grad 4, z. B. `x^2·e^x`, `ln(x)`, `sin(x)/x`): f bis f'''
   symbolisch mit `M.derivative` (Winkelfunktionen immer im Bogenmaß), alles andere numerisch im Suchbereich

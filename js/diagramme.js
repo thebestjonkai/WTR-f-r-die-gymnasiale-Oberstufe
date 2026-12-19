@@ -804,7 +804,8 @@ const chartFile = el =>
   'diagramm';
 /** Zahl aus dT() (LaTeX mit {,}) als Klartext. */
 const plainNum = s => String(s).split('{,}').join(',');
-/** Hängt unter das Diagramm in el die Knöpfe „CSV | SVG | PNG“ an. rows() liefert die Tabelle für die CSV-Datei. */
+/** Hängt unter das Diagramm in el die Knöpfe „CSV | SVG | PNG“ an. rows() liefert die Tabelle für die CSV-Datei;
+ *  name ist der Dateiname ohne Endung oder eine Funktion, die ihn beim Klick liefert. */
 function chartDownloads(el, name, rows) {
   el.insertAdjacentHTML(
     'beforeend',
@@ -815,9 +816,11 @@ function chartDownloads(el, name, rows) {
   );
   el.querySelector('.dl').addEventListener('click', e => {
     const fmt = e.target.dataset && e.target.dataset.fmt;
-    if (fmt === 'csv') saveBlob(new Blob(['﻿' + csvText(rows())], { type: 'text/csv' }), name + '.csv');
-    if (fmt === 'svg') saveBlob(new Blob([chartSvg(el)], { type: 'image/svg+xml' }), name + '.svg');
-    if (fmt === 'png') chartPng(el, name + '.png');
+    if (!fmt) return;
+    const nm = typeof name === 'function' ? name() : name;
+    if (fmt === 'csv') saveBlob(new Blob(['﻿' + csvText(rows())], { type: 'text/csv' }), nm + '.csv');
+    if (fmt === 'svg') saveBlob(new Blob([chartSvg(el)], { type: 'image/svg+xml' }), nm + '.svg');
+    if (fmt === 'png') chartPng(el, nm + '.png');
   });
 }
 function saveBlob(blob, file) {

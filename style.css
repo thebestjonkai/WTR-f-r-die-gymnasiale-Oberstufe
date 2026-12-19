@@ -509,7 +509,8 @@ h3.case {
 }
 /* Kurvendiskussion: alle Graphen durchgezogen, nur die Farbe unterscheidet sie (dazu Beschriftung am Kurvenende).
    f blau, f' rot, f'' grün, f''' gelb, F türkis – mit dem Farbsehschwäche-Validator geprüft (alle Paare ΔE ≥ 8,3). */
-#pchart {
+#pchart,
+#pleg {
   --c1: #257de0;
   --c2: #ec4647;
   --c3: #008a17;

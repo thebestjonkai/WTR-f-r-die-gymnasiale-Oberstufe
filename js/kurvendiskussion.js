@@ -69,6 +69,7 @@ function drawPoly(md) {
   chartState.p = md;
   if (!md) {
     el.innerHTML = '';
+    $('#pleg').innerHTML = '';
     return;
   }
   if (Array.isArray(md)) md = polyModel(md);
@@ -80,6 +81,7 @@ function drawPoly(md) {
       : '';
   if (!ks.length) {
     el.innerHTML = noF || '<p class="chart-note">Keine Funktion ausgewählt.</p>';
+    $('#pleg').innerHTML = '';
     return;
   }
   const fs = ks.map(k => md.fn(k));
@@ -258,9 +260,6 @@ function drawPoly(md) {
     (view ? '' : ' disabled') +
     '>Automatisch</button>' +
     '<span class="note">Mausrad: zoomen, Ziehen: verschieben</span></div>' +
-    '<div class="legend fnleg">' +
-    leg +
-    '</div>' +
     noF +
     '<svg viewBox="0 0 ' +
     W +
@@ -273,10 +272,13 @@ function drawPoly(md) {
     '" role="img" aria-label="Graphen von f, Ableitungen und Stammfunktion">' +
     g +
     '</svg>';
-  chartDownloads(el, 'kurvendiskussion', () => [
-    ['x', ...ks.map(k => P_NAMES[k])],
-    ...xs.map((x, i) => [x, ...vals.map(v => v[i])])
-  ]);
+  // Funktionsgleichungen über den Schiebereglern, nicht im Diagramm (das Bild enthält nur die Graphen)
+  $('#pleg').innerHTML = '<div class="legend fnleg">' + leg + '</div>';
+  chartDownloads(
+    el,
+    () => polyFileName(ks),
+    () => [['x', ...ks.map(k => P_NAMES[k])], ...xs.map((x, i) => [x, ...vals.map(v => v[i])])]
+  );
   const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
@@ -385,6 +387,31 @@ function drawPoly(md) {
     dots.forEach(d => d.setAttribute('visibility', 'hidden'));
     hideTip(el);
   });
+}
+
+/**
+ * Dateiname der Downloads aus den gezeichneten Graphen, z. B. „F(x); f(x)=x³−2x²; f´(x)“.
+ * Ist f nicht gezeichnet, steht f(x)=… in eckigen Klammern. Zeichen, die Windows im Namen verbietet,
+ * werden durch ähnlich aussehende ersetzt. Der Term steht so wie eingegeben (mit Parametern, ohne „f(x) =“).
+ */
+function polyFileName(ks) {
+  const src = polyVals[0].replace(/^\s*[a-zA-Z]\s*(?:\\m?left)?\(\s*x\s*(?:\\m?right)?\)\s*=/, '');
+  let term = src;
+  if (HAS_MF) {
+    const box = document.createElement('div');
+    box.innerHTML = tex(src);
+    term = plainText(box);
+  }
+  term = term.replace(/\s+/g, '');
+  if (term.length > 120) term = term.slice(0, 119) + '…';
+  const fx = 'f(x)=' + term;
+  const name = P_ORDER.filter(k => k === 0 || ks.includes(k))
+    .map(k =>
+      k === 0 ? (ks.includes(0) ? fx : '[' + fx + ']') : ['', 'f´(x)', 'f´´(x)', 'f´´´(x)', 'F(x)'][k]
+    )
+    .join('; ');
+  const SAFE = { '/': '∕', '\\': '∖', ':': '꞉', '*': '·', '?': '', '"': '″', '<': '‹', '>': '›', '|': '∣' };
+  return name.replace(/[\/\\:*?"<>|]/g, c => SAFE[c]);
 }
 
 /* Kurvendiskussion */
