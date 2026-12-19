@@ -32,47 +32,68 @@ const polyShown = () =>
     const i = document.querySelector('#pshow input[value="' + k + '"]');
     return i && i.checked;
   });
-/** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; Ausschnitt aus den markanten Punkten aller gewählten. */
-function drawPoly(c) {
-  const el = $('#pchart');
-  chartState.p = c;
-  if (!c) {
-    el.innerHTML = '';
-    return;
-  }
+const trimP = q => {
+  let d = q;
+  while (d.length > 1 && d[0] === 0) d = d.slice(1);
+  return d;
+};
+/** Graphen-Modell eines Polynoms: Auswertung, Term und markante Punkte von f, f', f'', f''' und F. */
+function polyModel(c) {
   const all = [c];
   for (let i = 0; i < 3; i++) all.push(pDeriv(all[i]));
   all.push(pInteg(c));
-  const ks = polyShown();
-  if (!ks.length) {
-    el.innerHTML = '<p class="chart-note">Keine Funktion ausgewählt.</p>';
+  return {
+    fn: k => x => pEval(all[k], x),
+    tex: k => polyTex(all[k]).replace(/ = 0$/, ''),
+    curved: k => trimP(all[k]).length >= 3,
+    xMarks: [],
+    /* Nullstellen, Extrema (Nullstellen der 1. Ableitung) und Wendepunkte (Nullstellen der 2. Ableitung),
+       bei f zusätzlich der y-Achsenabschnitt, bei einer waagerechten Geraden ihr Wert */
+    keys: k => {
+      const g = trimP(all[k]),
+        g1 = pDeriv(g),
+        g2 = pDeriv(g1),
+        pts = [];
+      for (const x of [...realRoots(g), ...realRoots(g1), ...realRoots(g2)])
+        if (isFinite(x)) pts.push({ x, y: pEval(g, x) });
+      if (g.length === 1) pts.push({ x: 0, y: g[0] });
+      if (k === 0) pts.push({ x: 0, y: pEval(g, 0) });
+      return pts;
+    }
+  };
+}
+/** Gewählte Graphen von f, f', f'', f''' und F mit Fadenkreuz; Ausschnitt aus den markanten Punkten aller gewählten.
+ *  md: Polynom (Koeffizienten) oder Modell aus polyModel / fnModel. */
+function drawPoly(md) {
+  const el = $('#pchart');
+  chartState.p = md;
+  if (!md) {
+    el.innerHTML = '';
     return;
   }
-  const fs = ks.map(k => all[k]);
-  /* Markante Punkte ALLER gewählten Graphen: Nullstellen, Extrema (Nullstellen der 1. Ableitung) und
-     Wendepunkte (Nullstellen der 2. Ableitung), bei f zusätzlich der y-Achsenabschnitt, bei einer waagerechten
-     Geraden ihr Wert. Sie bestimmen x- und y-Bereich, damit sie alle im Diagramm zu sehen sind; was dazwischen
-     und außerhalb steil wird, schneidet der Rand ab. */
-  const trimP = q => {
-    let d = q;
-    while (d.length > 1 && d[0] === 0) d = d.slice(1);
-    return d;
-  };
-  const keyPts = [];
-  ks.forEach((k, j) => {
-    const g = trimP(fs[j]),
-      g1 = pDeriv(g),
-      g2 = pDeriv(g1);
-    for (const x of [...realRoots(g), ...realRoots(g1), ...realRoots(g2)])
-      if (isFinite(x)) keyPts.push({ x, y: pEval(g, x) });
-    if (g.length === 1) keyPts.push({ x: 0, y: g[0] });
-    if (k === 0) keyPts.push({ x: 0, y: pEval(g, 0) });
-  });
-  const curved = fs.some(f => trimP(f).length >= 3);
-  // x-Bereich: alle markanten Stellen plus Rand
-  const pts = keyPts.map(p => p.x);
-  let x0, x1;
-  if (pts.length) {
+  if (Array.isArray(md)) md = polyModel(md);
+  const wanted = polyShown(),
+    ks = wanted.filter(k => md.fn(k));
+  const noF =
+    wanted.includes(4) && !md.fn(4)
+      ? '<p class="chart-note">Die Stammfunktion F wird nur für Polynome gezeichnet.</p>'
+      : '';
+  if (!ks.length) {
+    el.innerHTML = noF || '<p class="chart-note">Keine Funktion ausgewählt.</p>';
+    return;
+  }
+  const fs = ks.map(k => md.fn(k));
+  /* Markante Punkte ALLER gewählten Graphen bestimmen x- und y-Bereich, damit sie alle im Diagramm zu sehen
+     sind; was dazwischen und außerhalb steil wird, schneidet der Rand ab. */
+  // eigener Ausschnitt nach Zoomen/Verschieben/Schieberegler (chartState.pView), sonst automatisch
+  const view = chartState.pView;
+  const keyPts = view ? [] : ks.flatMap(k => md.keys(k));
+  const curved = ks.some(k => md.curved(k));
+  // x-Bereich: alle markanten Stellen (bei freien Funktionen auch Definitionslücken) plus Rand
+  const pts = [...keyPts.map(p => p.x), ...md.xMarks];
+  let x0, x1, y0, y1;
+  if (view) [x0, x1] = [view.x0, view.x1];
+  else if (pts.length) {
     x0 = Math.min(...pts);
     x1 = Math.max(...pts);
     const pad = Math.max(1, (x1 - x0) * 0.25);
@@ -82,25 +103,44 @@ function drawPoly(c) {
     x0 = -5;
     x1 = 5;
   }
-  if (x1 - x0 < 4) {
+  if (!view && x1 - x0 < 4) {
     const mid = (x0 + x1) / 2;
     x0 = mid - 2;
     x1 = mid + 2;
   }
+  if (!view && md.win) {
+    x0 = Math.max(x0, md.win[0]);
+    x1 = Math.min(x1, md.win[1]);
+  }
   const N = 400,
     xs = Array.from({ length: N + 1 }, (_, i) => x0 + ((x1 - x0) * i) / N);
-  const vals = fs.map(f => xs.map(x => pEval(f, x)));
-  /* y-Bereich: Werte an allen markanten Punkten; nur bei lauter Geraden der Verlauf im ganzen x-Bereich */
-  const ys = curved ? keyPts.filter(p => p.x >= x0 && p.x <= x1).map(p => p.y) : vals.flat();
-  let y0 = Math.min(0, ...ys),
+  const vals = fs.map(f => xs.map(x => f(x)));
+  /* y-Bereich: Werte an allen markanten Punkten; nur bei lauter Geraden der Verlauf im ganzen x-Bereich.
+     Freie Funktionen zusätzlich mit den Werten am Rand des Ausschnitts (sonst wäre z. B. e^x nur ein Strich),
+     aber höchstens um die doppelte Spanne der markanten Punkte darüber hinaus, damit diese erkennbar bleiben. */
+  if (view) [y0, y1] = [view.y0, view.y1];
+  else {
+    let ys = (curved ? keyPts.filter(p => p.x >= x0 && p.x <= x1).map(p => p.y) : vals.flat()).filter(
+      isFinite
+    );
+    if (curved && md.win) {
+      const k0 = Math.min(0, ...ys),
+        k1 = Math.max(0, ...ys),
+        S = 2 * Math.max(k1 - k0, 1);
+      const ends = vals.flatMap(v => [v[0], v[N]]).filter(isFinite);
+      ys = [...ys, ...ends.map(y => Math.max(k0 - S, Math.min(k1 + S, y)))];
+    }
+    y0 = Math.min(0, ...ys);
     y1 = Math.max(0, ...ys);
-  if (y1 - y0 < 1e-9) {
-    y0 -= 1;
-    y1 += 1;
+    if (y1 - y0 < 1e-9) {
+      y0 -= 1;
+      y1 += 1;
+    }
+    const yp = (y1 - y0) * (curved ? 0.15 : 0.06);
+    y0 -= yp;
+    y1 += yp;
   }
-  const yp = (y1 - y0) * (curved ? 0.15 : 0.06);
-  y0 -= yp;
-  y1 += yp;
+  chartState.pCur = { x0, x1, y0, y1 }; // zum Festhalten, wenn ein Schieberegler gezogen wird
   const W = chartW(el),
     H = Math.round(Math.min(420, Math.max(280, W * 0.55))),
     m = { l: 50, r: 14, t: 12, b: 34 };
@@ -185,14 +225,19 @@ function drawPoly(c) {
   g += '<line class="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" visibility="hidden"/>';
   for (const k of ks) g += '<circle class="pdot fd' + k + '" r="4" visibility="hidden"/>';
   g += '<rect class="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '"/>';
+  /** Pfad mit Lücken: neu ansetzen, wo f nicht definiert ist oder über den Ausschnitt springt (Polstelle). */
   function fnPath(k, v) {
-    return (
-      '<path class="fn fn' +
-      k +
-      '" d="' +
-      v.map((y, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + Y(y).toFixed(1)).join('') +
-      '"/>'
-    );
+    let d = '',
+      pen = false;
+    v.forEach((y, i) => {
+      if (!isFinite(y)) return (pen = false);
+      const p = v[i - 1];
+      if (pen && ((p > y1 && y < y0) || (p < y0 && y > y1))) pen = false;
+      const py = Math.max(m.t - ph, Math.min(m.t + 2 * ph, Y(y)));
+      d += (pen ? 'L' : 'M') + X(xs[i]).toFixed(1) + ',' + py.toFixed(1);
+      pen = true;
+    });
+    return '<path class="fn fn' + k + '" d="' + d + '"/>';
   }
   const leg = ks
     .map(
@@ -200,14 +245,24 @@ function drawPoly(c) {
         '<span><i class="ln ln' +
         k +
         '"></i>' +
-        tex(P_NAMES[k] + ' = ' + polyTex(fs[j]).replace(/ = 0$/, '')) +
+        tex(md.tex(k) === null ? P_NAMES[k] : P_NAMES[k] + ' = ' + md.tex(k)) +
         '</span>'
     )
     .join('');
   el.innerHTML =
+    '<div class="ptools" role="group" aria-label="Ausschnitt">' +
+    '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button>' +
+    '<button type="button" data-z="out" aria-label="Herauszoomen">−</button>' +
+    '<button type="button" data-z="origin">Ursprung zentrieren</button>' +
+    '<button type="button" data-z="auto"' +
+    (view ? '' : ' disabled') +
+    '>Automatisch</button>' +
+    '<span class="note">Mausrad: zoomen, Ziehen: verschieben</span></div>' +
     '<div class="legend fnleg">' +
     leg +
-    '</div><svg viewBox="0 0 ' +
+    '</div>' +
+    noF +
+    '<svg viewBox="0 0 ' +
     W +
     ' ' +
     H +
@@ -222,10 +277,74 @@ function drawPoly(c) {
     ['x', ...ks.map(k => P_NAMES[k])],
     ...xs.map((x, i) => [x, ...vals.map(v => v[i])])
   ]);
-  const svg = el.querySelector('svg'),
+  const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
     dots = ks.map(k => el.querySelector('.fd' + k));
+  /* Ausschnitt ändern: Knöpfe, Mausrad (um den Mauszeiger), Ziehen mit Maus oder Stift */
+  const setView = v => {
+    chartState.pView = v;
+    drawPoly(chartState.p);
+  };
+  const zoomAt = (f, cx, cy) =>
+    setView({
+      x0: cx + (x0 - cx) * f,
+      x1: cx + (x1 - cx) * f,
+      y0: cy + (y0 - cy) * f,
+      y1: cy + (y1 - cy) * f
+    });
+  const toData = e => {
+    const r = svg.getBoundingClientRect(),
+      px = ((e.clientX - r.left) * W) / r.width,
+      py = ((e.clientY - r.top) * H) / r.height;
+    return { x: x0 + ((px - m.l) / pw) * (x1 - x0), y: y1 - ((py - m.t) / ph) * (y1 - y0) };
+  };
+  el.querySelector('.ptools').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const z = b.dataset.z,
+      w = (x1 - x0) / 2,
+      h = (y1 - y0) / 2;
+    if (z === 'in' || z === 'out') zoomAt(z === 'in' ? 1 / 1.5 : 1.5, x0 + w, y0 + h);
+    if (z === 'origin') setView({ x0: -w, x1: w, y0: -h, y1: h });
+    if (z === 'auto') setView(null);
+  });
+  svg.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      const p = toData(e);
+      zoomAt(e.deltaY < 0 ? 1 / 1.2 : 1.2, p.x, p.y);
+    },
+    { passive: false }
+  );
+  hit.addEventListener('pointerdown', e => {
+    if (e.button || e.pointerType === 'touch') return; // Touch: Seite soll weiter scrollen, dafür die Knöpfe
+    e.preventDefault();
+    const r = svg.getBoundingClientRect(),
+      kx = ((x1 - x0) * W) / (pw * r.width),
+      ky = ((y1 - y0) * H) / (ph * r.height),
+      v0 = { x0, x1, y0, y1 };
+    let raf = 0,
+      last = e;
+    const move = ev => {
+      last = ev;
+      raf =
+        raf ||
+        requestAnimationFrame(() => {
+          raf = 0;
+          const dx = (last.clientX - e.clientX) * kx,
+            dy = (last.clientY - e.clientY) * ky;
+          setView({ x0: v0.x0 - dx, x1: v0.x1 - dx, y0: v0.y0 + dy, y1: v0.y1 + dy });
+        });
+    };
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  });
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
@@ -233,7 +352,7 @@ function drawPoly(c) {
     xh.setAttribute('x1', X(x));
     xh.setAttribute('x2', X(x));
     xh.setAttribute('visibility', 'visible');
-    const ys = fs.map(f => pEval(f, x));
+    const ys = fs.map(f => f(x));
     ys.forEach((y, j) => {
       const vis = y >= y0 && y <= y1;
       dots[j].setAttribute('cx', X(x));
@@ -250,7 +369,11 @@ function drawPoly(c) {
             ks[j] +
             '"></i>' +
             tex(
-              P_NAMES[ks[j]].replace('(x)', '') + '(' + dT(x) + ') \\approx ' + dT(Number(y.toPrecision(6)))
+              P_NAMES[ks[j]].replace('(x)', '') +
+                '(' +
+                dT(x) +
+                ')' +
+                (isFinite(y) ? ' \\approx ' + dT(Number(y.toPrecision(6))) : '\\text{ nicht definiert}')
             ) +
             '</span>'
         )
@@ -529,4 +652,672 @@ function kurvendiskussion(c) {
     tex('f(x) \\rightarrow ' + inf(n % 2 ? -lead : lead)) +
     '</div>';
   return top + html;
+}
+
+/* ---------------- Freie Funktionen (z. B. e^x, ln(x), sin(x)/x, 1/(x-1)) ----------------
+   Ableitungen symbolisch mit math.js, alles andere numerisch im Bereich a ≤ x ≤ b.
+   Winkelfunktionen hier immer im Bogenmaß, unabhängig vom Winkelmodus des Rechners. */
+const KD_FN = { Dsin: 'sin', Dcos: 'cos', Dtan: 'tan', Dasin: 'asin', Dacos: 'acos', Datan: 'atan' };
+/** Ersetzt die Rechner-Funktionen (Winkelmodus, Lg, root) durch math.js-Funktionen, die ableitbar sind. */
+function kdStd(node) {
+  return node.transform(n => {
+    if (!M.isFunctionNode(n)) return n;
+    const a = n.args.map(kdStd),
+      name = n.fn.name;
+    if (KD_FN[name]) return new M.FunctionNode(KD_FN[name], a);
+    if (name === 'Lg') return new M.FunctionNode(a.length === 1 ? 'log10' : 'log', a);
+    if (name === 'root') return new M.FunctionNode('nthRoot', [a[1], a[0]]);
+    return new M.FunctionNode(n.fn, a);
+  });
+}
+const hasX = n => n.filter(m => M.isSymbolNode(m) && m.name === 'x').length > 0;
+const KD_SAFE = new Set(['sin', 'cos', 'atan', 'exp', 'abs', 'sinh', 'cosh', 'tanh', 'sign', 'cbrt']);
+/** Teilterme, deren Nullstellen Definitionslücken sind (Nenner, Basis negativer Potenzen, tan → cos …). */
+function kdGaps(node, extra) {
+  const out = [];
+  node.traverse(n => {
+    if (M.isOperatorNode(n) && n.op === '/' && hasX(n.args[1])) out.push(n.args[1]);
+    if (M.isOperatorNode(n) && n.op === '^' && hasX(n.args[0]) && !hasX(n.args[1])) {
+      try {
+        if (num(n.args[1].evaluate(copyScope(extra))) < 0) out.push(n.args[0]);
+      } catch (e) {}
+    }
+    if (M.isFunctionNode(n) && hasX(n)) {
+      const nm = n.fn.name;
+      if (nm === 'tan' || nm === 'sec') out.push(new M.FunctionNode('cos', n.args));
+      if (nm === 'cot' || nm === 'csc') out.push(new M.FunctionNode('sin', n.args));
+    }
+  });
+  return out;
+}
+/** Ist D sicher ganz ℝ? Nur bei Termen ohne x im Nenner, ohne Logarithmus, Wurzel, gebrochene Exponenten … */
+function kdAllReal(node, extra) {
+  return !node.filter(n => {
+    if (M.isOperatorNode(n) && n.op === '/') return hasX(n.args[1]);
+    if (M.isOperatorNode(n) && n.op === '^') {
+      if (!hasX(n.args[0])) return false;
+      if (hasX(n.args[1])) return true;
+      try {
+        const e = num(n.args[1].evaluate(copyScope(extra)));
+        return !(Number.isInteger(e) && e >= 0);
+      } catch (e) {
+        return true;
+      }
+    }
+    return M.isFunctionNode(n) && hasX(n) && !KD_SAFE.has(n.fn.name);
+  }).length;
+}
+/** Funktion aus math.js-Knoten; liefert NaN statt Fehler, wenn f an der Stelle nicht definiert ist
+ *  (±Infinity bleibt für Grenzwerte erhalten und gilt sonst wie NaN als nicht definiert). */
+function kdCompile(node, extra) {
+  const code = node.compile(),
+    m = copyScope(extra);
+  return x => {
+    m.set('x', x);
+    try {
+      return num(code.evaluate(m));
+    } catch (e) {
+      return NaN;
+    }
+  };
+}
+/** Rundet eine numerisch gefundene Stelle auf einen „glatten“ Wert (Bruch, π-Vielfaches), wenn g dort nicht schlechter ist. */
+function kdSnap(g, r) {
+  const s = Math.max(1, Math.abs(r)),
+    e0 = Math.abs(g(r)),
+    q = rat(r, 999, 1e-7 * s),
+    qp = rat(r / Math.PI, 99, 1e-7 * s);
+  for (const c of [q && q.p / q.q, qp && (qp.p * Math.PI) / qp.q, Number(r.toPrecision(9))])
+    if (c !== null && Math.abs(c - r) <= 1e-6 * s && Math.abs(g(c)) <= e0 + 1e-12) return c;
+  return r;
+}
+/** Grenzwert für x → p (p = ±Infinity oder p von der Seite side = ±1): { v }, { inf: ±1 }, { osc, big } oder null. */
+function kdLimit(f, p, side) {
+  const s = Math.max(1, Math.abs(p));
+  const xs = [1, 2, 3, 4, 5, 6, 7, 8].map(k =>
+    p === Infinity ? 10 ** k : p === -Infinity ? -(10 ** k) : p + side * s * 10 ** -k
+  );
+  const vs = xs.map(f);
+  if (vs.slice(-3).some(Number.isNaN)) return null;
+  const n = vs.length,
+    last = vs[n - 1];
+  if (Math.abs(last) === Infinity) return { inf: Math.sign(last) };
+  const sc = Math.max(1, Math.abs(last)),
+    d1 = Math.abs(last - vs[n - 2]),
+    d2 = Math.abs(vs[n - 2] - vs[n - 3]);
+  if (d1 <= 1e-5 * sc && d2 <= 1e-3 * sc && d1 <= d2) {
+    // glatter Wert (0, Bruch, π-Vielfaches), wenn er zur Konvergenz passt
+    const tol = Math.max(10 * d1, 1e-12 * sc),
+      q = rat(last, 99, tol),
+      qp = rat(last / Math.PI, 12, tol);
+    for (const c of [0, Math.round(last), qp && (qp.p * Math.PI) / qp.q, q && q.p / q.q])
+      if (c !== null && Math.abs(c - last) <= tol) return { v: c };
+    return { v: last };
+  }
+  const v = vs.filter(isFinite);
+  const inc = v.every((y, i) => !i || y > v[i - 1]),
+    dec = v.every((y, i) => !i || y < v[i - 1]);
+  if ((inc && last > 0) || (dec && last < 0)) return { inf: inc ? 1 : -1 };
+  return { osc: true, big: Math.max(...v.map(Math.abs)) > 1e6 };
+}
+/** Definitionsbereich: Stücke {l, r, cl, cr} (Grenzen ±Infinity, cl/cr = Grenze gehört dazu), Lücken, Hinweis. */
+function kdDomain(f, node, a, b, extra) {
+  if (kdAllReal(node, extra))
+    return { all: true, runs: [{ l: -Infinity, r: Infinity, cl: false, cr: false }], pts: [] };
+  const N = 2000,
+    xs = Array.from({ length: N + 1 }, (_, i) => a + ((b - a) * i) / N),
+    // nur NaN ist „nicht definiert“; ±∞ ist Überlauf (e^(1/x)) oder ein Pol, Pole kommen aus kdGaps
+    def = x => !Number.isNaN(f(x)),
+    ok = xs.map(def);
+  // Grenze zwischen definiert (lo) und nicht definiert (hi) per Bisektion
+  const edge = (lo, hi) => {
+    for (let k = 0; k < 80; k++) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (def(mid)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
+  let runs = [];
+  for (let i = 0; i <= N; i++) {
+    if (!ok[i]) continue;
+    let j = i;
+    while (j < N && ok[j + 1]) j++;
+    runs.push({
+      l: i ? edge(xs[i], xs[i - 1]) : a,
+      r: j < N ? edge(xs[j], xs[j + 1]) : b,
+      cutL: !i,
+      cutR: j === N
+    });
+    i = j;
+  }
+  const pts = [];
+  // einzelne nicht definierte Rasterpunkte (z. B. genau x = 1 bei 1/(x-1)) sind Lücken, keine Grenzen
+  for (let i = runs.length - 1; i > 0; i--) {
+    const L = runs[i - 1],
+      R = runs[i];
+    if (R.l - L.r < 1e-9 * Math.max(1, Math.abs(R.l))) {
+      const p = (L.r + R.l) / 2,
+        q = rat(p, 999, 1e-9 * Math.max(1, Math.abs(p)));
+      pts.push(q ? q.p / q.q : p);
+      runs.splice(i - 1, 2, { l: L.l, r: R.r, cutL: L.cutL, cutR: R.cutR });
+    }
+  }
+  // Nullstellen der Nenner usw. im Inneren der Stücke
+  for (const g of kdGaps(node, extra)) {
+    const gf = kdCompile(g, extra);
+    for (const r of findRoots(gf, a, b)) {
+      const p = kdSnap(gf, r);
+      if (
+        runs.some(u => p > u.l && p < u.r) &&
+        !pts.some(q => Math.abs(q - p) < 1e-7 * Math.max(1, Math.abs(p)))
+      )
+        pts.push(p);
+    }
+  }
+  pts.sort((p, q) => p - q);
+  // Ränder des Bereichs: weiter außen noch definiert? Dann bis ±∞
+  const far = (x0, dir) => [1, 10, 100, 1e3, 1e4, 1e6].every(t => def(x0 + dir * t));
+  let cut = false;
+  // Grenze auf glatten Wert (Bruch, π-Vielfaches) runden; sonst bleibt sie, wie die Bisektion sie liefert
+  const smooth = x => {
+    const s = 1e-9 * Math.max(1, Math.abs(x)),
+      q = rat(x, 999, s),
+      qp = rat(x / Math.PI, 99, s);
+    return q ? q.p / q.q : qp ? (qp.p * Math.PI) / qp.q : null;
+  };
+  // Grenze gehört dazu: bei glattem Wert, wenn f dort definiert ist; sonst, wenn f dort beschränkt bleibt
+  const closed = (p, side) => {
+    if (smooth(p) !== null) return isFinite(f(p));
+    const lm = kdLimit(f, p, side);
+    return !!(lm && 'v' in lm);
+  };
+  for (const u of runs) {
+    const snapL = smooth(u.l) ?? u.l,
+      snapR = smooth(u.r) ?? u.r;
+    if (u.cutL && far(a, -1)) [u.l, u.cl] = [-Infinity, false];
+    else if (u.cutL) [u.cl, cut] = [true, true];
+    else [u.l, u.cl] = [snapL, closed(snapL, 1)];
+    if (u.cutR && far(b, 1)) [u.r, u.cr] = [Infinity, false];
+    else if (u.cutR) [u.cr, cut] = [true, true];
+    else [u.r, u.cr] = [snapR, closed(snapR, -1)];
+  }
+  return { all: false, runs, pts, cut };
+}
+/* Exakte Form gemerkt (exactTex sucht bei „unschönen“ Zahlen lange nach a + b√n);
+   full = false: nur Bruch, Wurzel, π-Vielfaches – für y-Werte und Grenzen reicht das */
+const kdExMemo = new Map();
+function kdEx(v, full) {
+  const key = v + (full ? 'f' : '');
+  if (!kdExMemo.has(key)) {
+    if (kdExMemo.size > 2000) kdExMemo.clear();
+    const cheap = rat(v, 9999, 1e-12) || rat(v * v, 9999, 1e-11) || rat(v / Math.PI, 100, 1e-12);
+    kdExMemo.set(key, cheap || full ? exactTex(v) : null);
+  }
+  return kdExMemo.get(key);
+}
+const kdNum = (v, full) => {
+  const w = Math.abs(v) < 1e-12 ? 0 : v;
+  return kdEx(w, full) || decFmt(w).tex;
+};
+function kdInterval(l, r, cl, cr) {
+  return (
+    (l === -Infinity ? '\\left]-\\infty' : (cl ? '\\left[' : '\\left]') + kdNum(l)) +
+    ';\\, ' +
+    (r === Infinity ? '\\infty\\right[' : kdNum(r) + (cr ? '\\right]' : '\\right['))
+  );
+}
+const kdSet = ps => '\\left\\{' + ps.map(kdNum).join(';\\, ') + '\\right\\}';
+/** D bzw. W als LaTeX: ℝ, ℝ \ {…} oder Vereinigung von Intervallen (mit herausgenommenen Punkten). */
+function kdSetTex(runs, pts) {
+  if (runs.length === 1 && runs[0].l === -Infinity && runs[0].r === Infinity)
+    return '\\mathbb{R}' + (pts.length ? ' \\setminus ' + kdSet(pts) : '');
+  if (
+    runs.length === 2 &&
+    runs[0].l === -Infinity &&
+    runs[1].r === Infinity &&
+    runs[0].r === runs[1].l &&
+    !runs[0].cr &&
+    !runs[1].cl
+  )
+    return '\\mathbb{R} \\setminus ' + kdSet([runs[0].r, ...pts]);
+  return runs
+    .map(u => {
+      if (u.l === u.r) return kdSet([u.l]);
+      const inner = pts.filter(p => p > u.l && p < u.r);
+      return kdInterval(u.l, u.r, u.cl, u.cr) + (inner.length ? ' \\setminus ' + kdSet(inner) : '');
+    })
+    .join(' \\cup ');
+}
+
+// Einzelbuchstaben (Parameter) kursiv: math.js setzt z. B. b sonst als Einheit (Bit) aufrecht
+const KD_TEXOPT = {
+  ...TEXOPT,
+  handler: n =>
+    // Leerzeichen davor wie bei math.js, sonst entsteht z. B. \cdotx
+    M.isSymbolNode(n) && /^[a-zA-Z](_\w+)?$/.test(n.name)
+      ? ' ' + n.name.replace(/_(\w+)/, '_{$1}')
+      : undefined
+};
+/* Term und Ableitungen hängen nur vom Term ab, nicht von den Parameterwerten: für den letzten Term gemerkt,
+   damit der Graph beim Ziehen eines Schiebereglers flüssig folgt */
+const kdTermCache = { str: null };
+function kdTerm(str) {
+  const c = kdTermCache;
+  if (c.str === str) return c;
+  const node = kdStd(M.parse(closeParens(preprocess(str))));
+  if (!hasX(node)) throw new Error('Der Term enthält kein x');
+  const nodes = [node],
+    texs = [];
+  c.der = k => {
+    while (nodes.length <= k) {
+      try {
+        nodes.push(M.derivative(nodes[nodes.length - 1], 'x'));
+      } catch (e) {
+        throw new Error('Ableitung nicht bestimmbar: ' + germanError(e));
+      }
+    }
+    return nodes[k];
+  };
+  // sehr lange Ableitungsterme (math.js vereinfacht nur wenig) nicht in die Legende;
+  // \dfrac: Brüche in der Legende sonst zu klein zum Lesen
+  c.tex = k => {
+    if (texs[k] === undefined) {
+      const t = c
+        .der(k)
+        .toTex(KD_TEXOPT)
+        .replace(/\\frac/g, '\\dfrac');
+      texs[k] = k && t.length > 160 ? null : t;
+    }
+    return texs[k];
+  };
+  c.node = node;
+  c.str = str; // erst am Ende: bei einem Fehler oben bleibt der Speicher ungültig
+  return c;
+}
+/** Nur der Graph einer freien Funktion (f bis f'''), ohne Analyse – für das Ziehen eines Schiebereglers. */
+function fnGraph(str, extra) {
+  const t = kdTerm(str),
+    evs = [0, 1, 2, 3].map(k => kdCompile(t.der(k), extra));
+  return { fn: k => evs[k] || null, tex: t.tex, curved: () => true, xMarks: [], keys: () => [] };
+}
+/** Modell einer frei eingegebenen Funktion für drawPoly und kdFree. */
+function fnModel(str, a, b, extra) {
+  compileFn(str, 'f(x)', 'x', extra); // gleiche Fehlermeldungen wie überall (unbekannte Namen, Syntax)
+  const t = kdTerm(str),
+    node = t.node,
+    der = t.der,
+    evs = [];
+  // f bis f''' symbolisch; 4. und 5. Ableitung (nur für den Ausschnitt von f''') per Differenzenquotient,
+  // symbolisch wären sie oft riesig und langsam
+  const ev = k => {
+    if (evs[k]) return evs[k];
+    if (k < 4) return (evs[k] = kdCompile(der(k), extra));
+    const g = ev(k - 1);
+    return (evs[k] = x => {
+      const h = (k === 4 ? 1e-4 : 1e-3) * Math.max(1, Math.abs(x));
+      return (g(x + h) - g(x - h)) / (2 * h);
+    });
+  };
+  const f = ev(0);
+  const dom = kdDomain(f, node, a, b, extra);
+  if (!dom.runs.length)
+    throw new Error(
+      'f ist im Bereich von ' + decFmt(a).plain + ' bis ' + decFmt(b).plain + ' nirgends definiert'
+    );
+  const inD = x => isFinite(f(x)) && !dom.pts.some(p => Math.abs(p - x) < 1e-9 * Math.max(1, Math.abs(p)));
+  // Nullstellen der k-ten Ableitung in [a; b], nur wo f definiert ist
+  const rc = [];
+  // überall ≈ 0 (z. B. f'' einer Geraden oder Rundungsrauschen): keine einzelnen Nullstellen
+  const zc = [];
+  const zero = k =>
+    zc[k] ??
+    (zc[k] =
+      (k > 3 && zero(k - 1)) ||
+      Array.from({ length: 41 }, (_, i) => ev(k)(a + ((b - a) * (i + 0.5)) / 41)).every(
+        v => !(Math.abs(v) > 1e-9)
+      ));
+  const roots = k =>
+    rc[k] ||
+    (rc[k] = zero(k)
+      ? []
+      : findRoots(ev(k), a, b)
+          .map(r => kdSnap(ev(k), r))
+          .filter(inD));
+  const xMarks = [...dom.pts];
+  for (const u of dom.runs) for (const x of [u.l, u.r]) if (isFinite(x) && x > a && x < b) xMarks.push(x);
+  der(3); // f''' für die Legende vorab, damit Fehler beim Ableiten sofort auffallen
+  return {
+    fn: k => (k < 4 ? ev(k) : null),
+    tex: t.tex,
+    curved: () => true,
+    xMarks,
+    win: [a, b],
+    keys: k => {
+      const pts = [0, 1, 2].flatMap(j => roots(k + j)).map(x => ({ x, y: ev(k)(x) }));
+      if (k === 0 && inD(0)) pts.push({ x: 0, y: f(0) });
+      // dicht an Lücken und Rändern von D sind die (numerischen) höheren Ableitungen unzuverlässig
+      const near = x => xMarks.some(q => Math.abs(x - q) < 1e-2 * Math.max(1, Math.abs(q)));
+      return pts.filter(p => isFinite(p.y) && !near(p.x));
+    },
+    f,
+    ev,
+    roots,
+    dom,
+    inD,
+    a,
+    b
+  };
+}
+
+/** Kurvendiskussion einer frei eingegebenen Funktion (numerisch im Bereich a ≤ x ≤ b). */
+function kdFree(md) {
+  const { f, ev, roots, dom, inD, a, b } = md;
+  const yT = y => kdNum(Math.abs(y) < 1e-11 ? 0 : y);
+  // Suche nach a + b√n kostet je Zahl einige ms: nur für die ersten Stellen
+  let budget = 12;
+  const xTex = x => kdNum(x, budget-- > 0);
+  const pt = (name, x, y) => {
+    const xt = xTex(x),
+      yt = yT(y);
+    let h = tex(name + '\\left(' + xt + ';\\middle|;{' + yt + '}\\right)', true);
+    const xd = decFmt(Math.abs(x) < 1e-12 ? 0 : x),
+      yd = decFmt(Math.abs(y) < 1e-11 ? 0 : y);
+    if (xt !== xd.tex || yt !== yd.tex)
+      h += ' <span class="approx">≈ (' + esc(xd.plain) + ' | ' + esc(yd.plain) + ')</span>';
+    return h;
+  };
+  const MAX = 30;
+  const tooMany = n =>
+    n > MAX ? '<p class="lede tight">Weitere Stellen ausgeblendet. Bereich verkleinern.</p>' : '';
+  const sgn = (g, x, h) => [Math.sign(g(x - h)), Math.sign(g(x + h))];
+  const hOf = x => 1e-5 * Math.max(1, Math.abs(x));
+  const tiny = v => Math.abs(v) < 1e-8;
+  const range = 'im Bereich ' + tex(TX(a) + ' \\le x \\le ' + TX(b));
+  let html =
+    '<p class="lede tight">Nullstellen, Extrema und Wendepunkte werden numerisch ' +
+    range +
+    ' gesucht; Winkelfunktionen im Bogenmaß.</p>';
+
+  // Definitionsbereich
+  html +=
+    '<h3 class="sub">Definitionsbereich</h3><div class="kd-line">' +
+    tex('D = ' + kdSetTex(dom.runs, dom.pts), true) +
+    (dom.all ? '' : '<span class="note">numerisch ermittelt ' + range + '</span>') +
+    '</div>';
+
+  // Extrema (für den Wertebereich schon hier)
+  const ext = [];
+  for (const x of roots(1)) {
+    const h = hOf(x),
+      [l, r] = sgn(ev(1), x, h),
+      f2 = ev(2)(x);
+    const kind = l > 0 && r < 0 ? 'H' : l < 0 && r > 0 ? 'T' : 'S';
+    ext.push({ x, y: f(x), kind, f2 });
+  }
+
+  // Wertebereich: je zusammenhängendem Stück von D Infimum/Supremum aus Extrema, Randwerten und Grenzwerten
+  const cuts = [];
+  for (const u of dom.runs) {
+    const ps = dom.pts.filter(p => p > u.l && p < u.r),
+      bs = [u.l, ...ps, u.r];
+    for (let i = 0; i + 1 < bs.length; i++)
+      cuts.push({ l: bs[i], r: bs[i + 1], cl: i === 0 && u.cl, cr: i + 2 === bs.length && u.cr });
+  }
+  const lims = {};
+  const lim = (p, side) => lims[p + '|' + side] || (lims[p + '|' + side] = kdLimit(f, p, side));
+  const ranges = [];
+  let wSure = true;
+  for (const c of cuts) {
+    const cand = [];
+    const edge = (p, closed, side) => {
+      if (closed && isFinite(p)) return cand.push({ v: f(p), att: true });
+      const L = lim(p, side);
+      if (!L) return (wSure = false);
+      if ('v' in L) cand.push({ v: L.v, att: false });
+      else if (L.inf) cand.push({ v: L.inf * Infinity, att: false });
+      else if (L.big) cand.push({ v: -Infinity, att: false }, { v: Infinity, att: false });
+    };
+    edge(c.l, c.cl, 1);
+    edge(c.r, c.cr, -1);
+    for (const e of ext) if (e.x > c.l && e.x < c.r) cand.push({ v: e.y, att: true });
+    // Stichproben im Bereich als Sicherung (z. B. Knick bei |x|)
+    const lo = Math.max(c.l, a),
+      hi = Math.min(c.r, b);
+    for (let i = 1; i < 200; i++) {
+      const y = f(lo + ((hi - lo) * i) / 200);
+      if (isFinite(y)) cand.push({ v: y, att: true });
+    }
+    if (!cand.length) continue;
+    // kleinster bzw. größter Kandidat; erreicht, wenn f diesen Wert an einer Stelle annimmt
+    const ext2 = better => {
+      let best = null;
+      for (const q of cand) if (!best || better(q.v, best.v)) best = q;
+      const tol = 1e-9 * Math.max(1, Math.abs(best.v));
+      return { v: best.v, att: isFinite(best.v) && cand.some(q => q.att && Math.abs(q.v - best.v) <= tol) };
+    };
+    const mn = ext2((p, q) => p < q),
+      mx = ext2((p, q) => p > q);
+    ranges.push({ l: mn.v, r: mx.v, cl: mn.att, cr: mx.att });
+  }
+  ranges.sort((p, q) => p.l - q.l || q.cl - p.cl);
+  const W = [];
+  for (const r of ranges) {
+    const t = W[W.length - 1];
+    if (t && (r.l < t.r || (r.l === t.r && (r.cl || t.cr)))) {
+      if (r.r > t.r || (r.r === t.r && r.cr)) [t.r, t.cr] = [r.r, r.cr];
+    } else W.push({ ...r });
+  }
+  html +=
+    '<h3 class="sub">Wertebereich</h3><div class="kd-line">' +
+    (W.length ? tex('W = ' + kdSetTex(W, []), true) : 'nicht bestimmbar') +
+    '<span class="note">numerisch aus Extrema, Randwerten und Grenzwerten' +
+    (wSure ? '' : '; ein Grenzwert war nicht bestimmbar') +
+    '</span></div>';
+
+  // Verhalten im Unendlichen und an den Rändern von D
+  const limTex = L =>
+    !L
+      ? '\\text{nicht bestimmbar}'
+      : 'v' in L
+        ? kdNum(L.v)
+        : L.inf
+          ? (L.inf > 0 ? '' : '-') + '\\infty'
+          : null;
+  const sp = '<span class="sp10"></span>';
+  html += '<h3 class="sub">Verhalten im Unendlichen</h3>';
+  const last = dom.runs[dom.runs.length - 1],
+    first = dom.runs[0];
+  for (const [p, run, lab] of [
+    [Infinity, last.r === Infinity, '\\infty'],
+    [-Infinity, first.l === -Infinity, '-\\infty']
+  ]) {
+    if (!run) {
+      html +=
+        '<div class="kd-line">für ' +
+        tex('x \\rightarrow ' + lab) +
+        ':' +
+        sp +
+        (dom.cut ? 'außerhalb des untersuchten Bereichs' : 'nicht möglich, f ist dort nicht definiert') +
+        '</div>';
+      continue;
+    }
+    const L = lim(p, 0),
+      t = limTex(L);
+    html +=
+      '<div class="kd-line">für ' +
+      tex('x \\rightarrow ' + lab) +
+      ':' +
+      sp +
+      (t === null ? 'kein Grenzwert, ' + tex('f(x)') + ' schwankt' : tex('f(x) \\rightarrow ' + t)) +
+      (L && 'v' in L
+        ? '<span class="note">waagerechte Asymptote ' + tex('y = ' + kdNum(L.v)) + '</span>'
+        : '') +
+      '</div>';
+  }
+  // Definitionslücken und offene Ränder
+  const gaps = [];
+  for (const u of dom.runs) {
+    if (isFinite(u.l) && !u.cl) gaps.push([u.l, [1]]);
+    if (isFinite(u.r) && !u.cr) gaps.push([u.r, [-1]]);
+  }
+  for (const p of dom.pts) gaps.push([p, [-1, 1]]);
+  const merged = new Map();
+  for (const [p, sides] of gaps) merged.set(p, [...(merged.get(p) || []), ...sides]);
+  if (merged.size) {
+    html += '<h3 class="sub">Verhalten an den Definitionslücken</h3>';
+    for (const [p, sides] of [...merged].sort((q, r) => q[0] - r[0])) {
+      const Ls = sides.sort().map(s => [s, lim(p, s)]);
+      for (const [s, L] of Ls) {
+        const t = limTex(L);
+        html +=
+          '<div class="kd-line">für ' +
+          tex('x \\rightarrow ' + kdNum(p) + ',\\ x ' + (s > 0 ? '>' : '<') + ' ' + kdNum(p)) +
+          ':' +
+          sp +
+          (t === null ? 'kein Grenzwert' : tex('f(x) \\rightarrow ' + t)) +
+          '</div>';
+      }
+      const infs = Ls.filter(([, L]) => L && L.inf).length;
+      const vals = Ls.filter(([, L]) => L && 'v' in L).map(([, L]) => L.v);
+      if (infs)
+        html +=
+          '<div class="kd-line"><span class="note">senkrechte Asymptote ' +
+          tex('x = ' + kdNum(p)) +
+          (infs === 2 && sides.length === 2 ? ' (Polstelle)' : '') +
+          '</span></div>';
+      else if (
+        sides.length === 2 &&
+        vals.length === 2 &&
+        Math.abs(vals[0] - vals[1]) < 1e-6 * Math.max(1, Math.abs(vals[0]))
+      )
+        html +=
+          '<div class="kd-line"><span class="note">hebbare Definitionslücke, Grenzwert ' +
+          tex(kdNum(vals[0])) +
+          '</span></div>';
+    }
+  }
+
+  // Schnittpunkte mit den Achsen
+  const ax = [];
+  const nul = roots(0);
+  if (nul.length)
+    nul.slice(0, MAX).forEach((x, i) => ax.push(['Nullstelle', pt('N_{' + (i + 1) + '}', x, 0)]));
+  else ax.push(['x-Achse', 'keine Schnittpunkte ' + range]);
+  ax.push(['y-Achsenabschnitt', inD(0) ? pt('S_y', 0, f(0)) : 'keiner, ' + tex('0 \\notin D')]);
+  html += '<h3 class="sub">Schnittpunkte mit den Achsen</h3>' + resList(ax) + tooMany(nul.length);
+
+  // Lokale Extrema
+  const ex = [];
+  let nH = 0,
+    nT = 0,
+    nS = 0;
+  for (const e of ext.slice(0, MAX)) {
+    const at = "f''(" + xTex(e.x) + ')';
+    if (e.kind === 'S') {
+      ex.push([
+        'Sattelpunkt',
+        pt('S_{' + ++nS + '}', e.x, e.y) +
+          '<span class="note">' +
+          tex("f'") +
+          ' ohne Vorzeichenwechsel: kein Extremum</span>'
+      ]);
+      continue;
+    }
+    const hoch = e.kind === 'H';
+    ex.push([
+      hoch ? 'Hochpunkt' : 'Tiefpunkt',
+      pt(hoch ? 'H_{' + ++nH + '}' : 'T_{' + ++nT + '}', e.x, e.y) +
+        '<span class="note">' +
+        (tiny(e.f2)
+          ? tex(at + ' = 0') +
+            ', aber ' +
+            tex("f'") +
+            ' wechselt das Vorzeichen von ' +
+            (hoch ? '+ nach −' : '− nach +')
+          : tex(at + ' \\approx ' + decFmt(Number(e.f2.toPrecision(6))).tex + (hoch ? ' < 0' : ' > 0'))) +
+        '</span>'
+    ]);
+  }
+  html +=
+    '<h3 class="sub">Lokale Extrema</h3>' +
+    (ex.length ? resList(ex) : '<p class="lede tight">keine lokalen Extrema ' + range + '</p>') +
+    tooMany(ext.length);
+
+  // Wendepunkte
+  const wp = [];
+  let nW = 0;
+  const wps = roots(2).filter(x => {
+    const h = hOf(x),
+      l = ev(2)(x - h),
+      r = ev(2)(x + h);
+    return l * r < 0 && Math.max(Math.abs(l), Math.abs(r)) > 1e-12; // echter Vorzeichenwechsel, kein Rauschen
+  });
+  for (const x of wps.slice(0, MAX)) {
+    const f3 = ev(3)(x),
+      sattel = tiny(ev(1)(x));
+    wp.push([
+      sattel ? 'Wendepunkt (Sattelpunkt)' : 'Wendepunkt',
+      pt('W_{' + ++nW + '}', x, f(x)) +
+        '<span class="note">' +
+        (tiny(f3) || !isFinite(f3)
+          ? tex("f''") + ' wechselt das Vorzeichen'
+          : tex("f'''(" + xTex(x) + ') \\approx ' + decFmt(Number(f3.toPrecision(6))).tex + ' \\ne 0')) +
+        (sattel ? ', zusätzlich ' + tex("f'(x) = 0") : '') +
+        '</span>'
+    ]);
+  }
+  html +=
+    '<h3 class="sub">Wendepunkte</h3>' +
+    (wp.length ? resList(wp) : '<p class="lede tight">keine Wendepunkte ' + range + '</p>') +
+    tooMany(wps.length);
+
+  // Symmetrie: Stichproben f(-t) gegen f(t)
+  const ts = [0.37, 1.3, 2.9, 4.4, 7.1, 0.81, 11.3];
+  let ax0 = true,
+    pt0 = true,
+    cntA = null,
+    cntP = null,
+    pairs = 0;
+  for (const t of ts) {
+    const p = f(t),
+      q = f(-t);
+    if (isFinite(p) !== isFinite(q)) {
+      ax0 = pt0 = false;
+      cntA = cntP = cntA || { t, p, q };
+      continue;
+    }
+    if (!isFinite(p)) continue;
+    pairs++;
+    const tol = 1e-9 * (1 + Math.abs(p));
+    if (Math.abs(p - q) > tol && ax0) [ax0, cntA] = [false, { t, p, q }];
+    if (Math.abs(p + q) > tol && pt0) [pt0, cntP] = [false, { t, p, q }];
+  }
+  if (!pairs) ax0 = pt0 = false;
+  const why = c =>
+    !c
+      ? ''
+      : !isFinite(c.p) || !isFinite(c.q)
+        ? ', denn D ist nicht symmetrisch zu 0'
+        : ', z. B. ' +
+          tex('f(' + decFmt(-c.t).tex + ') \\approx ' + decFmt(Number(c.q.toPrecision(6))).tex) +
+          ' und ' +
+          tex('f(' + decFmt(c.t).tex + ') \\approx ' + decFmt(Number(c.p.toPrecision(6))).tex);
+  const sy = [
+    [
+      'zur y-Achse',
+      ax0
+        ? '<span class="yes">achsensymmetrisch</span><span class="note">' + tex('f(-x) = f(x)') + '</span>'
+        : 'nicht achsensymmetrisch<span class="note">' + tex('f(-x) \\ne f(x)') + why(cntA) + '</span>'
+    ],
+    [
+      'zum Ursprung',
+      pt0
+        ? '<span class="yes">punktsymmetrisch</span><span class="note">' + tex('f(-x) = -f(x)') + '</span>'
+        : 'nicht punktsymmetrisch<span class="note">' + tex('f(-x) \\ne -f(x)') + why(cntP) + '</span>'
+    ]
+  ];
+  html += '<h3 class="sub">Symmetrie</h3>' + resList(sy);
+  return html;
 }

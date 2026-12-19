@@ -8,39 +8,95 @@
  */
 'use strict';
 
-/* Polynom */
-const sup = p => ({ 0: '', 1: '', 2: '²', 3: '³', 4: '⁴' })[p];
-const polyVals = {
-  2: ['1', '-2', '-2'],
-  3: ['1', '-2', '-5', '6'],
-  4: ['1', '0', '-5', '0', '4'],
-  term: ['(x - 1)(x + 2)^2']
-};
-let polyDeg = 2;
+/* Funktion: Term (Formelfeld), Suchbereich von/bis, Parameter */
+// Formelfeld von MathLive, falls geladen; sonst einfaches Textfeld mit Termschreibweise
+const HAS_MF = !!(window.customElements && customElements.get('math-field'));
+if (HAS_MF) MathLive.MathfieldElement.soundsDirectory = null;
+const polyVals = [HAS_MF ? 'x^3-2x^2-5x+6' : 'x^3 - 2x^2 - 5x + 6', '-10', '10'];
 function buildPolyFields() {
-  $('#pfields').classList.toggle('wide', polyDeg === 'term');
-  if (polyDeg === 'term') {
-    $('#pfields').innerHTML =
-      '<label class="fld span-all"><span>Term oder Gleichung in x</span><input id="pc0" data-kb value="' +
-      esc(polyVals.term[0]) +
-      '"></label>';
-    return;
+  $('#pfields').classList.add('wide');
+  $('#pfields').innerHTML =
+    '<label class="fld span-all"><span>' +
+    tex('f(x) =') +
+    ' <em>(oder Polynom-Gleichung)</em></span>' +
+    (HAS_MF
+      ? '<math-field id="pc0" data-kb math-virtual-keyboard-policy="manual">' +
+        esc(polyVals[0]) +
+        '</math-field>'
+      : '<input id="pc0" data-kb value="' + esc(polyVals[0]) + '">') +
+    '</label>' +
+    ['x von', 'x bis']
+      .map(
+        (l, i) =>
+          '<label class="fld"><span>' +
+          l +
+          ' <em>(Suchbereich, nicht bei Polynomen)</em></span><input id="pc' +
+          (i + 1) +
+          '" value="' +
+          esc(polyVals[i + 1]) +
+          '"></label>'
+      )
+      .join('');
+}
+/** Eingegebener Term in Termschreibweise; ein „f(x) =“ davor wird entfernt. */
+function polyTerm() {
+  if (!HAS_MF) return polyVals[0].replace(/^\s*[a-z]\s*\(\s*x\s*\)\s*=/i, '');
+  const l = polyVals[0].replace(/^\s*[a-zA-Z]\s*(?:\m?left)?\(\s*x\s*(?:\m?right)?\)\s*=/, '');
+  if (!l.trim()) throw new Error('Term fehlt');
+  return latexToTerm(l);
+}
+/* Parameter: jeder einzelne Buchstabe außer x, e, i (auch mit Index wie a_1), Vorgabe 1 */
+const polyParams = new Map();
+let polyParamKey = '';
+function termParams(term) {
+  let node;
+  try {
+    node = M.parse(closeParens(preprocess(term.replace(/=/g, '-'))));
+  } catch (e) {
+    return [];
   }
-  $('#pfields').innerHTML = polyVals[polyDeg]
-    .map((v, i) => {
-      const p = polyDeg - i;
+  const fns = new Set(node.filter(n => M.isFunctionNode(n)).map(n => n.fn.name));
+  const names = node
+    .filter(n => M.isSymbolNode(n) && !fns.has(n.name))
+    .map(n => n.name)
+    .filter(n => /^[a-zA-Z](_\w+)?$/.test(n) && !/^[xei]$/.test(n));
+  return [...new Set(names)].sort();
+}
+/** Felder mit Schieberegler je Parameter; nur neu aufbauen, wenn sich die Parameter ändern (Fokus bleibt). */
+function buildParams(names) {
+  const key = names.join(',');
+  if (key === polyParamKey) return;
+  polyParamKey = key;
+  for (const n of names) if (!polyParams.has(n)) polyParams.set(n, '1');
+  const el = $('#pparams');
+  el.hidden = !names.length;
+  el.innerHTML = names
+    .map(n => {
+      const v = polyParams.get(n),
+        num = Number(v);
       return (
         '<label class="fld"><span>' +
-        'abcde'[i] +
-        (p > 0 ? ' · x' + sup(p) : '') +
-        '</span><input id="pc' +
-        i +
+        tex(n.replace(/_(\w+)/, '_{$1}')) +
+        '</span><input id="pp-' +
+        n +
+        '" data-p="' +
+        n +
         '" value="' +
         esc(v) +
+        '"><input type="range" class="slide" data-p="' +
+        n +
+        '" min="-10" max="10" step="0.1" value="' +
+        (isFinite(num) ? num : 1) +
+        '" aria-label="Parameter ' +
+        n +
         '"></label>'
       );
     })
     .join('');
+}
+/** Parameterwerte als Map für den Rechenbereich (compileFn, fnModel). */
+function paramScope(names) {
+  return new Map(names.map(n => [n, evalNum(polyParams.get(n), 'Parameter ' + n)]));
 }
 function polyTex(c, v = 'x') {
   const deg = c.length - 1;
@@ -235,11 +291,11 @@ function polySolve(coef) {
   return { roots };
 }
 /** Koeffizienten (höchste Potenz zuerst) eines frei eingegebenen Polynoms bis Grad 4, per Interpolation. */
-function polyFromTerm(str) {
+function polyFromTerm(str, extra) {
   const parts = str.split('=');
   if (parts.length > 2) throw new Error('Nur ein Gleichheitszeichen erlaubt');
   if (parts.some(t => !t.trim())) throw new Error('Term fehlt');
-  const fs = parts.map(t => compileFn(t, 'Term'));
+  const fs = parts.map(t => compileFn(t, 'Term', 'x', extra));
   const f = parts.length === 2 ? x => fs[0](x) - fs[1](x) : fs[0];
   // Interpolation durch x = -2 … 2 (Vandermonde, Gauß mit Spaltenpivot), Koeffizienten aufsteigend
   const A = [-2, -1, 0, 1, 2].map(x => [1, x, x * x, x ** 3, x ** 4, f(x)]);
@@ -267,16 +323,65 @@ function polyFromTerm(str) {
   if (c.length < 2) throw new Error('Der Term enthält kein x');
   return c;
 }
+/** Nur den Graphen neu zeichnen, solange ein Schieberegler gezogen wird; die Analyse folgt danach in calcPoly.
+ *  Der Ausschnitt bleibt dabei stehen, sonst springt er mit jedem Schritt. */
+function drawPolyFast() {
+  let md;
+  try {
+    const s = polyTerm(),
+      extra = paramScope(termParams(s));
+    try {
+      md = polyFromTerm(s, extra);
+    } catch (e) {
+      md = fnGraph(s, extra);
+    }
+  } catch (e) {
+    return; // Fehler zeigt die vollständige Rechnung
+  }
+  if (!chartState.pView && chartState.pCur) chartState.pView = { ...chartState.pCur };
+  drawPoly(md);
+}
+/** Freie Funktion (kein Polynom bis Grad 4): Nullstellen, Graph und Kurvendiskussion numerisch. */
+function calcFree(str, extra) {
+  const a = evalNum(polyVals[1], 'x von'),
+    b = evalNum(polyVals[2], 'x bis');
+  if (!(b > a)) throw new Error('„x bis“ muss größer als „x von“ sein');
+  const md = fnModel(str, a, b, extra);
+  $('#pprev').innerHTML = tex('f(x) = ' + md.tex(0), true);
+  const nul = md.roots(0);
+  $('#pout').innerHTML = nul.length
+    ? resList(
+        nul.slice(0, 30).map((x, i) => [esc('x' + subIdx(i + 1)), V(Math.abs(x) < 1e-12 ? 0 : x)]),
+        true
+      )
+    : '<p class="lede" style="margin-top:14px">Keine Nullstellen im Bereich ' +
+      esc(decFmt(a).plain) +
+      ' ≤ x ≤ ' +
+      esc(decFmt(b).plain) +
+      '.</p>';
+  drawPoly(md);
+  $('#pdisk').innerHTML = kdFree(md);
+}
 /** Reiter Polynom: Eingaben lesen, lösen, Graph und Kurvendiskussion zeichnen. */
 function calcPoly() {
   const out = $('#pout'),
     prev = $('#pprev');
   try {
-    const c =
-      polyDeg === 'term'
-        ? polyFromTerm(polyVals.term[0])
-        : polyVals[polyDeg].map((s, i) => evalNum(s, 'abcde'[i]));
-    if (c[0] === 0) throw new Error('Der Leitkoeffizient a darf nicht 0 sein');
+    let c;
+    const s = polyTerm(),
+      names = termParams(s);
+    buildParams(names);
+    const extra = paramScope(names);
+    try {
+      c = polyFromTerm(s, extra);
+    } catch (e) {
+      if (!/kein Polynom|nicht überall definiert/.test(e.message)) throw e;
+      if (s.includes('='))
+        throw new Error(
+          'Gleichungen hier nur mit Polynomen bis Grad 4. Andere Gleichungen löst „Beliebige Gleichung“'
+        );
+      return calcFree(s, extra);
+    }
     prev.innerHTML = tex(polyTex(c), true);
     const res = polySolve(c);
     const items = [];

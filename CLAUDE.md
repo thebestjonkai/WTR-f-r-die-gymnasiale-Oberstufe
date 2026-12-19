@@ -24,15 +24,15 @@ weil beim Laden Konstanten angelegt werden (z. B. `M`, `Q0`, `Q1`):
 |---|---|
 | `01-grundlagen.js` | `$`, `esc`, `tex()` (KaTeX), `store` (localStorage), `state`, Zahlenhilfen: `rat`, `exactTex`, `decFmt`, `V`, `D`, `TX` |
 | `02-mathe-kern.js` | math.js-Instanz `M`, eigene Funktionen (Winkelmodus, `log`, `root`, `nCr`, `d/dx`, `∫`, `Σ`, Verteilungen), `preprocess()`, `germanError()` |
-| `03-werkzeug-hilfen.js` | `evalNum`, `compileFn`, `resList`, `errBox`, `debounce` |
+| `03-werkzeug-hilfen.js` | `evalNum`, `compileFn` (optional Parameter-Map), `resList`, `errBox`, `debounce`, `latexToTerm` (LaTeX des Formelfelds → Term) |
 | `tabelle.js` | Wertetabelle |
-| `polynom.js` | `polySolve` (exakte Nullstellen), `polyFromTerm` (freie Eingabe per Interpolation), `calcPoly` |
+| `polynom.js` | `polySolve` (exakte Nullstellen), `polyFromTerm` (freie Eingabe per Interpolation), `calcPoly`, `calcFree` (Term ist kein Polynom bis Grad 4) |
 | `lgs.js` | Zahlklassen `Q`, `Fl`, `Poly`, `RF`; `solveSystem`, `chooseFree`, `calcLgs` |
 | `gauss.js` | Gauß-Rechenweg als Tabelle (`gaussSteps`, `gaussBox`) |
 | `gleichung.js` | Numerischer Löser für beliebige Gleichungen |
 | `vektoren.js` | Vektorrechnung im Raum |
 | `diagramme.js` | SVG-Helfer, Histogramme (`binomFrame` für Ausschnitt/Maßstab; `drawBinom` → `binomHisto` bzw. `binomOverlay`; `drawHist`), Dichte (`drawNorm`), Herunterladen (`chartDownloads`: CSV/SVG/PNG), ResizeObserver |
-| `kurvendiskussion.js` | Graphen von f bis f''' und Stammfunktion F (`drawPoly`, Auswahl per Haken `#pshow`) und `kurvendiskussion()` |
+| `kurvendiskussion.js` | Graphen von f bis f''' und Stammfunktion F (`drawPoly` mit Modell aus `polyModel` bzw. `fnModel`, Auswahl per Haken `#pshow`), `kurvendiskussion()` für Polynome, `kdFree()` für freie Funktionen |
 | `stochastik.js` | Binomialverteilung, Hypothesentest, Histogramm (`calcHist`), Normalverteilung |
 | `statistik.js` | Kennwerte, Quartile, Regression |
 | `tastatur.js` | Bildschirmtastatur (GeoGebra-artig) für Felder mit Attribut `data-kb` |
@@ -45,6 +45,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 
 - math.js 12.4.2 (`predictable: true`, Wurzel aus negativen Zahlen ergibt `NaN` statt komplex)
 - KaTeX 0.16.9 mit Stylesheet; `trust` nur für `\htmlClass` (Stiftfarben im Hypothesentest)
+- MathLive 0.111.4 (klassisches Skript, global `MathLive`): Formelfeld `<math-field>` für den Funktionsterm.
+  Fehlt es, bleibt ein Textfeld (`HAS_MF` in `polynom.js`). Eigenes Menü und eigene Tastatur sind aus.
 - Google Fonts: IBM Plex Mono (nur Eingabefelder). Der übrige Text nutzt `KaTeX_Main` aus dem KaTeX-Stylesheet.
 
 ## Konventionen
@@ -69,6 +71,20 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   Ausschnitt: Nullstellen, Extrema und Wendepunkte **aller** gewählten Graphen (bei f auch der y-Achsenabschnitt)
   müssen sichtbar sein; x- und y-Bereich ergeben sich aus diesen Punkten plus Rand, steile Äste schneidet der Rand ab.
   Nur wenn alle gewählten Graphen Geraden sind, zählt ihr Verlauf im ganzen x-Bereich.
+- Eingabe nur als Term im Formelfeld (`#pc0`, LaTeX in `polyVals[0]`, `polyTerm()` wandelt um); Polynome bis
+  Grad 4 erkennt `polyFromTerm` und rechnet exakt. Jeder Einzelbuchstabe außer x, e, i ist ein Parameter
+  (`termParams`): Feld plus Schieberegler −10 … 10 (Schritt 0,1, Vorgabe 1) in `#pparams` direkt über dem Graphen, gekoppelt in `main.js`.
+  Beim Ziehen nur `drawPolyFast` (einmal je Bild, Ableitungen aus `kdTerm`-Speicher, Ausschnitt festgehalten),
+  die volle Rechnung `calcPoly` erst 300 ms nach der letzten Bewegung.
+- Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
+  Ziehen verschiebt (nicht per Touch, damit die Seite scrollt). Eigener Ausschnitt in `chartState.pView`
+  (`null` = automatisch), er bleibt bei Termänderungen erhalten.
+- KaTeX zeichnet Wurzeln als SVG: Diagramm-Regeln und -Abfragen deshalb mit `svg:not(.katex svg)`.
+- Freie Funktionen (kein Polynom bis Grad 4, z. B. `x^2·e^x`, `ln(x)`, `sin(x)/x`): f bis f'''
+  symbolisch mit `M.derivative` (Winkelfunktionen immer im Bogenmaß), alles andere numerisch im Suchbereich
+  „x von / bis“ (Vorgabe −10 bis 10). D aus dem Term (Nenner, `tan` …) und Rasterproben, W je zusammenhängendem
+  Stück von D aus Extrema, Randwerten und Grenzwerten; zusätzlich „Verhalten an den Definitionslücken“
+  (Polstelle, hebbare Lücke, Asymptoten). Die Stammfunktion F gibt es dort nicht.
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 

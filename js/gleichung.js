@@ -28,6 +28,7 @@ function findRoots(f, a, b) {
     ys.push(sf(x));
   }
   const roots = [];
+  const yMax = Math.max(0, ...ys.filter(isFinite).map(Math.abs));
   const bis = (lo, hi, flo) => {
     for (let k = 0; k < 200; k++) {
       const mid = (lo + hi) / 2;
@@ -62,6 +63,8 @@ function findRoots(f, a, b) {
         [yl, y0, yr].every(isFinite) &&
         Math.abs(y0) <= Math.abs(yl) &&
         Math.abs(y0) <= Math.abs(yr) &&
+        Math.abs(y0) < Math.max(Math.abs(yl), Math.abs(yr)) && // kein Plateau (konstante Funktion)
+        Math.abs(y0) <= 1e-3 * yMax && // nur Minima nahe 0, nicht Rauschen auf großen Werten
         yl < 0 === y0 < 0 &&
         yr < 0 === y0 < 0
       ) {

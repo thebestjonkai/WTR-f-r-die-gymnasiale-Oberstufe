@@ -31,11 +31,6 @@ function segInit(group, cb) {
 segInit('eqmode', v => {
   ['poly', 'lgs', 'num'].forEach(k => ($('#eq-' + k).hidden = k !== v));
 });
-segInit('deg', v => {
-  polyDeg = v === 'term' ? v : +v;
-  buildPolyFields();
-  calcPoly();
-});
 segInit('lgsn', v => {
   lgsN = +v;
   resizeLgs();
@@ -52,10 +47,39 @@ segInit('lgsm', v => {
 $('#tab-table').addEventListener('input', debounce(calcTable, 220));
 $('#pfields').addEventListener('input', e => {
   const m = e.target.id.match(/^pc(\d)$/);
-  if (m) polyVals[polyDeg][+m[1]] = e.target.value;
+  if (m) polyVals[+m[1]] = e.target.value;
   debouncedPoly();
 });
 const debouncedPoly = debounce(calcPoly, 220);
+/* Parameter im Funktionsterm: Feld und Schieberegler gekoppelt (getippte Werte dürfen über −10 … 10 hinaus) */
+/* Ziehen: Graph einmal je Bild neu (drawPolyFast), die volle Rechnung erst, wenn der Regler kurz ruht */
+let polyFrame = 0;
+const debouncedPolySettle = debounce(calcPoly, 300);
+$('#pparams').addEventListener('input', e => {
+  const t = e.target,
+    n = t.dataset.p;
+  if (!n) return;
+  const lab = t.closest('label'),
+    txt = lab.querySelector('input:not(.slide)'),
+    sl = lab.querySelector('.slide');
+  if (t === sl) {
+    txt.value = sl.value;
+    polyParams.set(n, sl.value);
+    polyFrame =
+      polyFrame ||
+      requestAnimationFrame(() => {
+        polyFrame = 0;
+        drawPolyFast();
+      });
+    debouncedPolySettle();
+    return;
+  }
+  polyParams.set(n, txt.value);
+  try {
+    sl.value = evalNum(txt.value, n);
+  } catch (err) {}
+  debouncedPoly();
+});
 $('#lgrid').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.i !== undefined) lgsCells[+t.dataset.i][+t.dataset.j] = t.value;

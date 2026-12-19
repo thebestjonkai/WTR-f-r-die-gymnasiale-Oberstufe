@@ -29,6 +29,20 @@ const KB_PAGES = {
   ],
   ABC: [...'qwertzuiopasdfghjklyxcvbnm'].map(c => [c, c])
 };
+/* Im Formelfeld (MathLive) fügen die Tasten LaTeX ein: #0 Platzhalter, #@ Markierung bzw. Zeichen davor.
+   Tasten ohne Eintrag (außer Ziffern und Buchstaben) sind dort gesperrt, z. B. d/dx, ∫, Σ. */
+// prettier-ignore
+const KB_TEX = {
+  'x²': '^2', 'xⁿ': '^{#0}', '√': '\\sqrt{#0}', '÷': '\\frac{#@}{#0}', 'π': '\\pi', '×': '\\cdot', '−': '-',
+  'eˣ': 'e^{#0}', 'ln': '\\ln\\left(#0\\right)', 'ⁿ√': '\\sqrt[#0]{#?}', 'x⁻¹': '^{-1}', 'n!': '!',
+  'log': '\\log\\left(#0\\right)', '|x|': '\\left|#0\\right|', '10ˣ': '10^{#0}',
+  sin: '\\sin\\left(#0\\right)', cos: '\\cos\\left(#0\\right)', tan: '\\tan\\left(#0\\right)',
+  'sin⁻¹': '\\sin^{-1}\\left(#0\\right)', 'cos⁻¹': '\\cos^{-1}\\left(#0\\right)',
+  'tan⁻¹': '\\tan^{-1}\\left(#0\\right)', 'logₐ': '\\log_{#0}\\left(#?\\right)',
+  '(': '\\left(#0\\right)', ')': ')', '=': '=', ',': ',', '.': '.', '+': '+'
+};
+const isMF = el => !!el && el.tagName === 'MATH-FIELD';
+const kbTex = l => KB_TEX[l] || (/^[0-9a-z]$/.test(l) ? l : null);
 const kb = document.createElement('div');
 kb.className = 'kb';
 kb.hidden = true;
@@ -40,7 +54,15 @@ function kbBuild() {
   const keys = KB_PAGES[kbPage]
     .map(
       ([l, a, b = '', c = ''], i) =>
-        '<button type="button" class="' + c + '" data-k="' + i + '">' + esc(l) + '</button>'
+        '<button type="button" class="' +
+        c +
+        '" data-k="' +
+        i +
+        '"' +
+        (isMF(kbInput) && !kbTex(l) ? ' disabled' : '') +
+        '>' +
+        esc(l) +
+        '</button>'
     )
     .join('');
   kb.innerHTML =
@@ -64,6 +86,7 @@ function kbBuild() {
 }
 function kbShow(inp) {
   kbInput = inp;
+  kbBuild(); // Formelfeld oder Textfeld: andere Tasten gesperrt
   kb.hidden = false;
   document.body.style.paddingBottom = kb.offsetHeight + 'px';
   const over = inp.getBoundingClientRect().bottom + 12 - (innerHeight - kb.offsetHeight);
@@ -90,6 +113,23 @@ kb.addEventListener('mousedown', e => e.preventDefault());
 kb.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn || !kbInput) return;
+  if (isMF(kbInput) && !btn.dataset.p) {
+    const mf = kbInput,
+      a = btn.dataset.a;
+    if (btn.dataset.k) {
+      const t = kbTex(KB_PAGES[kbPage][+btn.dataset.k][0]);
+      if (t) mf.executeCommand(['insert', t, { focus: true, selectionMode: 'placeholder' }]);
+    } else if (a === 'back') mf.executeCommand('deleteBackward');
+    else if (a === 'left') mf.executeCommand('moveToPreviousChar');
+    else if (a === 'right') mf.executeCommand('moveToNextChar');
+    else {
+      mf.blur();
+      kbHide();
+      return;
+    }
+    mf.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   const t = kbInput,
     a = t.selectionStart,
     b = t.selectionEnd;

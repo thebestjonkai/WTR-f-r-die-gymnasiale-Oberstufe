@@ -389,7 +389,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
     ],
     ...Array.from({ length: nn + 1 }, (_, i) => [i, h0.pmf[i], h1.pmf[i], inA(i) ? 'ja' : 'nein'])
   ]);
-  const svg = el.querySelector('svg'),
+  const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit');
   let last = null;
   hit.addEventListener('pointermove', e => {
@@ -615,7 +615,7 @@ function binomHisto(
       ])
     ];
   });
-  const svg = el.querySelector('svg'),
+  const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit');
   let last = null;
   hit.addEventListener('pointermove', e => {
@@ -764,7 +764,7 @@ function drawNorm(d) {
       return [t, f(t), Phi((t - mu) / sg)];
     })
   ]);
-  const svg = el.querySelector('svg'),
+  const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
     xd = el.querySelector('.xdot');
@@ -948,7 +948,7 @@ const escXml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
  * Überschrift und Legende als Text darüber gesetzt, Hilfselemente (Fadenkreuz, Tooltip-Fläche) entfernt.
  */
 function chartSvg(el) {
-  const src = el.querySelector('svg'),
+  const src = el.querySelector('svg:not(.katex svg)'),
     W = +src.getAttribute('width'),
     H = +src.getAttribute('height');
   const clone = src.cloneNode(true),
