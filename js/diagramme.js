@@ -392,6 +392,7 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
   const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit');
   let last = null;
+  tapToHover(hit);
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
@@ -415,7 +416,8 @@ function binomOverlay(el, { a, b, mx }, { nn, rej, h0, h1 }) {
         (inA(i) ? '<span class="note">im Ablehnungsbereich</span>' : '')
     );
   });
-  hit.addEventListener('pointerleave', () => {
+  hit.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return; // nach dem Tippen stehen lassen
     last = null;
     svg.querySelectorAll('.hov').forEach(n => n.remove());
     hideTip(el);
@@ -618,6 +620,7 @@ function binomHisto(
   const svg = el.querySelector('svg:not(.katex svg)'),
     hit = el.querySelector('.hit');
   let last = null;
+  tapToHover(hit);
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
@@ -643,7 +646,8 @@ function binomHisto(
             : '')
     );
   });
-  hit.addEventListener('pointerleave', () => {
+  hit.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return; // nach dem Tippen stehen lassen
     last = null;
     svg.querySelectorAll('.hov').forEach(n => n.remove());
     hideTip(el);
@@ -768,6 +772,7 @@ function drawNorm(d) {
     hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
     xd = el.querySelector('.xdot');
+  tapToHover(hit);
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
@@ -790,7 +795,8 @@ function drawNorm(d) {
         '</span>'
     );
   });
-  hit.addEventListener('pointerleave', () => {
+  hit.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return; // nach dem Tippen stehen lassen
     xh.setAttribute('visibility', 'hidden');
     xd.setAttribute('visibility', 'hidden');
     hideTip(el);
@@ -798,6 +804,15 @@ function drawNorm(d) {
 }
 /* Herunterladen: jedes Diagramm als CSV, SVG oder PNG */
 
+/** Touch: Tippen zeigt die Werte wie das Überfahren mit der Maus (dort gibt es kein „Hover“). */
+function tapToHover(hit) {
+  hit.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch')
+      hit.dispatchEvent(
+        new PointerEvent('pointermove', { clientX: e.clientX, clientY: e.clientY, pointerType: 'touch' })
+      );
+  });
+}
 /** Dateiname je Diagrammfläche. */
 const chartFile = el =>
   ({ bchart: 'binomialverteilung', bchart2: 'binomialverteilung-p1', hchart: 'histogramm' })[el.id] ||

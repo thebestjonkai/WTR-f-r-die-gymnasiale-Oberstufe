@@ -88,7 +88,9 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Automatischer Ausschnitt mit gleich skalierten Achsen (`fit` in `drawPoly`: die Achse mit dem größeren Maßstab
   wird aufgeweitet). Mausrad über einer Achse (Linie oder ihre Zahlen) zoomt nur diese Achse.
 - Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
-  Ziehen verschiebt (nicht per Touch, damit die Seite scrollt). Eigener Ausschnitt in `chartState.pView`
+  Ziehen verschiebt. Touch (Tablet): ein Finger verschiebt, zwei Finger zoomen (Mittelpunkt auf einer Achse: nur
+  diese), Tippen zeigt die Werte; Gesten in `kdGestDown`/`kdGestApply` über window, weil `drawPoly` das SVG bei jeder
+  Bewegung neu aufbaut. Der Graph hat dafür `touch-action: none` (Seite scrollt außerhalb des Graphen). Eigener Ausschnitt in `chartState.pView`
   (`null` = automatisch), er bleibt bei Termänderungen erhalten.
 - Funktionsgleichungen (Legende) stehen in `#pleg` über den Parameter-Schiebereglern, nicht im Diagramm; das
   heruntergeladene Bild enthält nur die Graphen mit Beschriftung am Kurvenende. Dateiname (`polyFileName`) aus
@@ -148,6 +150,13 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - LGS-Rechenweg als Tabelle: Kopfzeile `x_1 … x_n`, Strich, Zeilen je Schritt, Strich zwischen den Schritten,
   rechte Seite durch senkrechten Strich getrennt; Zeilenoperationen hell rechts daneben.
 - Freie Variablen heißen `t`, `s`, `r` (ohne den Namen eines LGS-Parameters). Gewählt wird die Kombination mit den wenigsten Brüchen (`chooseFree`).
+
+### Tablet
+
+- Alles muss auch per Touch gehen: kein Bedienen nur über Hover oder Mausrad. Tooltips der Diagramme erscheinen
+  beim Tippen (`tapToHover` in `diagramme.js`) und bleiben danach stehen.
+- `@media (pointer: coarse)` am Ende von `style.css`: Knöpfe, Haken und Regler mindestens etwa 40 px hoch.
+- Formelfeld: MathLive öffnet keine Systemtastatur (`inputmode=none`), dafür die eigene Bildschirmtastatur.
 
 ## Arbeitsweise
 

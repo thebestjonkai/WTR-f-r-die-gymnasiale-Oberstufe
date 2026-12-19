@@ -1236,3 +1236,42 @@ i.ln4 {
 .unit-lab {
   color: var(--muted);
 }
+/* Graph der Kurvendiskussion: Touch-Gesten (verschieben, mit zwei Fingern zoomen) übernimmt das Skript */
+#pchart > svg {
+  touch-action: none;
+}
+/* Tablet und Handy: größere Ziele für Finger (mindestens etwa 40 px) und kein Doppeltipp-Zoom auf Bedienelementen */
+@media (pointer: coarse) {
+  .tab,
+  .seg button,
+  .ptools button,
+  .chart .dl button {
+    min-height: 40px;
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+  .seg button {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 16px;
+  }
+  .ptools button,
+  .chart .dl button {
+    min-width: 44px;
+    font-size: 16px;
+  }
+  .chk {
+    min-height: 40px;
+    touch-action: manipulation;
+  }
+  .chk input {
+    width: 22px;
+    height: 22px;
+  }
+  .fld input.slide {
+    height: 36px;
+  }
+  .chk-row {
+    gap: 4px 18px;
+  }
+}

@@ -62,6 +62,84 @@ function polyModel(c) {
     }
   };
 }
+/* Maus, Stift und Touch im Graphen: ein Zeiger verschiebt, zwei Finger zoomen (beginnt die Geste auf einer Achse,
+   nur diese). drawPoly baut die Zeichnung bei jeder Bewegung neu auf; deshalb hängen die Gesten an window und
+   rechnen vom Zustand bei Gestenbeginn aus (kdGest.v0, kdGest.starts). */
+const kdPtrs = new Map();
+let kdGest = null;
+/** Neuer Ausgangszustand, z. B. wenn ein Finger dazukommt oder losgelassen wird (sonst springt der Ausschnitt). */
+function kdGestBase() {
+  kdGest.starts = new Map([...kdPtrs].map(([id, p]) => [id, { ...p }]));
+  kdGest.v0 = { ...(chartState.pView || chartState.pCur) };
+}
+function kdGestDown(e, geo, axisAt) {
+  kdPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!kdGest) {
+    kdGest = { moved: false, raf: 0 };
+    addEventListener('pointermove', kdGestMove);
+    addEventListener('pointerup', kdGestUp);
+    addEventListener('pointercancel', kdGestUp);
+  }
+  Object.assign(kdGest, geo);
+  const p = [...kdPtrs.values()];
+  // Zoom mit zwei Fingern: liegt ihr Mittelpunkt auf einer Achse, wird nur diese Achse gezoomt
+  kdGest.axis =
+    p.length === 2 ? axisAt({ clientX: (p[0].x + p[1].x) / 2, clientY: (p[0].y + p[1].y) / 2 }) : null;
+  kdGestBase();
+}
+function kdGestMove(e) {
+  if (!kdPtrs.has(e.pointerId)) return;
+  kdPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!kdGest.raf) kdGest.raf = requestAnimationFrame(kdGestApply);
+}
+function kdGestApply() {
+  const G = kdGest;
+  if (!G) return;
+  G.raf = 0;
+  const { v0, r, g } = G,
+    ids = [...kdPtrs.keys()].filter(id => G.starts.has(id)).slice(0, 2);
+  if (!ids.length) return;
+  const spanX = v0.x1 - v0.x0,
+    spanY = v0.y1 - v0.y0,
+    // Bildschirmpunkt → Bruchteil der Zeichenfläche bzw. Datenwert beim Gestenbeginn
+    fx = cx => (((cx - r.left) * g.W) / r.width - g.ml) / g.pw,
+    fy = cy => (((cy - r.top) * g.H) / r.height - g.mt) / g.ph;
+  const a0 = G.starts.get(ids[0]),
+    a1 = kdPtrs.get(ids[0]);
+  if (ids.length === 1) {
+    if (!G.moved && Math.hypot(a1.x - a0.x, a1.y - a0.y) < 6) return; // Tippen, nicht Ziehen
+    const dx = (fx(a1.x) - fx(a0.x)) * spanX,
+      dy = (fy(a1.y) - fy(a0.y)) * spanY;
+    chartState.pView = { x0: v0.x0 - dx, x1: v0.x1 - dx, y0: v0.y0 + dy, y1: v0.y1 + dy };
+  } else {
+    const b0 = G.starts.get(ids[1]),
+      b1 = kdPtrs.get(ids[1]),
+      c0 = { x: (a0.x + b0.x) / 2, y: (a0.y + b0.y) / 2 },
+      c1 = { x: (a1.x + b1.x) / 2, y: (a1.y + b1.y) / 2 },
+      // Finger auseinander → kleinerer Bereich (hineinzoomen)
+      f = Math.hypot(a0.x - b0.x, a0.y - b0.y) / Math.max(1, Math.hypot(a1.x - b1.x, a1.y - b1.y)),
+      sX = spanX * (G.axis === 'y' ? 1 : f),
+      sY = spanY * (G.axis === 'x' ? 1 : f);
+    // der Datenpunkt unter dem Mittelpunkt der Finger bleibt unter ihm
+    const dX = v0.x0 + fx(c0.x) * spanX,
+      dY = v0.y1 - fy(c0.y) * spanY,
+      nx0 = dX - fx(c1.x) * sX,
+      ny1 = dY + fy(c1.y) * sY;
+    chartState.pView = { x0: nx0, x1: nx0 + sX, y0: ny1 - sY, y1: ny1 };
+  }
+  if (!G.moved) hideTip($('#pchart'));
+  G.moved = true;
+  drawPoly(chartState.p);
+}
+function kdGestUp(e) {
+  if (!kdPtrs.delete(e.pointerId)) return;
+  if (kdPtrs.size) return kdGestBase(); // von zwei Fingern auf einen: ohne Sprung weiter verschieben
+  removeEventListener('pointermove', kdGestMove);
+  removeEventListener('pointerup', kdGestUp);
+  removeEventListener('pointercancel', kdGestUp);
+  if (kdGest.raf) cancelAnimationFrame(kdGest.raf);
+  kdGest = null;
+}
 /**
  * Teilstriche der x-Achse (x im Bogenmaß) für unit 'rad' (Dezimalzahlen), 'deg' (Grad, z. B. 90°) oder
  * 'pi' (Vielfache von π, z. B. 3π/2). n: gewünschte Anzahl, step/fmt: Schritt und Format für 'rad'.
@@ -388,7 +466,11 @@ function drawPoly(md) {
     '<button type="button" data-z="auto"' +
     (view ? '' : ' disabled') +
     '>Automatisch</button>' +
-    '<span class="note">Mausrad: zoomen (auf einer Achse nur diese), Ziehen: verschieben</span></div>' +
+    '<span class="note">' +
+    (matchMedia('(pointer: coarse)').matches
+      ? 'Zwei Finger: zoomen (auf einer Achse nur diese), ein Finger: verschieben, Tippen: Werte'
+      : 'Mausrad: zoomen (auf einer Achse nur diese), Ziehen: verschieben') +
+    '</span></div>' +
     noF +
     '<svg viewBox="0 0 ' +
     W +
@@ -466,32 +548,12 @@ function drawPoly(md) {
     },
     { passive: false }
   );
-  hit.addEventListener('pointerdown', e => {
-    if (e.button || e.pointerType === 'touch') return; // Touch: Seite soll weiter scrollen, dafür die Knöpfe
+  // Ziehen (Maus, Stift, ein Finger) verschiebt, zwei Finger zoomen; Tippen zeigt die Werte an der Stelle
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button) return;
     e.preventDefault();
-    const r = svg.getBoundingClientRect(),
-      kx = ((x1 - x0) * W) / (pw * r.width),
-      ky = ((y1 - y0) * H) / (ph * r.height),
-      v0 = { x0, x1, y0, y1 };
-    let raf = 0,
-      last = e;
-    const move = ev => {
-      last = ev;
-      raf =
-        raf ||
-        requestAnimationFrame(() => {
-          raf = 0;
-          const dx = (last.clientX - e.clientX) * kx,
-            dy = (last.clientY - e.clientY) * ky;
-          setView({ x0: v0.x0 - dx, x1: v0.x1 - dx, y0: v0.y0 + dy, y1: v0.y1 + dy });
-        });
-    };
-    const up = () => {
-      removeEventListener('pointermove', move);
-      removeEventListener('pointerup', up);
-    };
-    addEventListener('pointermove', move);
-    addEventListener('pointerup', up);
+    kdGestDown(e, { r: svg.getBoundingClientRect(), g: { W, H, pw, ph, ml: m.l, mt: m.t } }, axisAt);
+    if (e.pointerType === 'touch' && kdPtrs.size === 1 && e.target === hit) tipAt(e);
   });
   // Zeiger zeigt, wenn das Mausrad nur eine Achse zoomt
   svg.addEventListener('pointermove', e => {
@@ -500,6 +562,10 @@ function drawPoly(md) {
     hit.style.cursor = svg.style.cursor;
   });
   hit.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'touch') tipAt(e); // Touch: Werte beim Tippen, beim Ziehen stören sie
+  });
+  /** Fadenkreuz und Werte aller Graphen an der Stelle unter dem Zeiger. */
+  function tipAt(e) {
     const r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width;
     // Stelle auf 3 gültige Ziffern in der gewählten Einheit runden
@@ -537,8 +603,9 @@ function drawPoly(md) {
         )
         .join('');
     showTip(el, (X(x) * r.width) / W, off + ((m.t + 8) * r.height) / H + 110, txt);
-  });
-  hit.addEventListener('pointerleave', () => {
+  }
+  hit.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return; // nach dem Tippen stehen lassen
     xh.setAttribute('visibility', 'hidden');
     dots.forEach(d => d.setAttribute('visibility', 'hidden'));
     hideTip(el);
