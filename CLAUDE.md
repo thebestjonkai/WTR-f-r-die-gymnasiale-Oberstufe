@@ -8,7 +8,7 @@ Schreibweise und Verfahren orientieren sich am TI-30X Pro. Keine Build-Schritte,
 
 ```
 index.html      Nur Markup: Reiter, Eingabefelder, leere Ausgabe-Container
-style.css       Alle Styles, gegliedert in 6 Abschnitte (Tokens, Layout, Werkzeugpult, Tabellen, Diagramme, Kurvendiskussion/Gauß/Test)
+style.css       Alle Styles, gegliedert in 7 Abschnitte (Tokens, Layout, Werkzeugpult, Tabellen, Diagramme, Kurvendiskussion/Gauß/Test, Feinschliff)
 js/             Eigene Skripte, klassisch (keine ES-Module), in fester Reihenfolge geladen
 favicon.svg     Tab-Symbol (Wurzelzeichen mit Haken auf #1c64a6); favicon-32.png und apple-touch-icon.png
                 sind daraus gerastert – bei Änderungen alle drei anpassen
@@ -54,6 +54,9 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 ### Anzeige
 
 - Alles außerhalb der Eingabefelder ist im LaTeX-Schriftbild gesetzt, Formeln über `tex()`.
+- Erscheinungsbild (`style.css`, Abschnitt 7 „Feinschliff“): Seite mittig, großer Titel, Werkzeugpult mit weichen
+  Ecken und leichtem Schatten, Unterreiter als Pillen, Blocküberschriften (`h3.sub`) mit Akzentbalken links,
+  Diagramme als Karten. Ein Karoheft/Tafel-Design wurde ausprobiert und verworfen.
 - Ausgaben mit **Dezimalkomma** (`0{,}25` in LaTeX, `0,25` im Text); Eingaben mit Punkt.
 - Exakte Werte zuerst, Näherung dahinter: `V(x)` liefert „exakt ≈ dezimal“, `D(x)` nur dezimal (für Wahrscheinlichkeiten).
 - Punkte als `\left(x\;\middle|\;{y}\right)`. Die y-Koordinate steht in `{}`, damit ein Minus nicht als Rechenzeichen gesetzt wird.

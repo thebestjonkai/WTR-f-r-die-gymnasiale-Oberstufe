@@ -7,6 +7,7 @@
      4. Wertetabelle, LGS-Eingabe, Vektoreingabe
      5. Diagramme (Histogramm, Dichte, Funktionsgraphen) und Tooltips
      6. Hypothesentest-Layout, Gauß-Tabelle, Kurvendiskussion
+     7. Feinschliff: Seitenrahmen, Titel, Reiter, Pillen, Blocküberschriften, Karten
    Alle Farben laufen über die Tokens in :root, damit beide Themes stimmen.
    ===================================================================== */
 
@@ -1273,5 +1274,119 @@ i.ln4 {
   }
   .chk-row {
     gap: 4px 18px;
+  }
+}
+
+/* ---------- 7. Feinschliff ----------
+   Gleiche Farben und gleicher Aufbau wie bisher, nur ruhiger und klarer gegliedert. */
+.page {
+  max-width: 1040px;
+  padding-block: 40px 64px;
+}
+.layout {
+  max-width: none;
+}
+header.top {
+  display: block;
+  margin-bottom: 26px;
+}
+header.top h1 {
+  font: 700 clamp(32px, 4.6vw, 42px) / 1.1 var(--f-body);
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+header.top p {
+  font-size: 17.5px;
+}
+
+/* Werkzeugpult: mehr Luft, weiche Ecken, leichter Schatten */
+.tools {
+  padding: 20px 32px 32px;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(16, 32, 52, 0.06),
+    0 12px 32px rgba(16, 32, 52, 0.07);
+}
+.tabs {
+  gap: 2px 10px;
+  margin-bottom: 22px;
+}
+.tab {
+  padding: 10px 6px;
+  border-bottom-width: 3px;
+}
+.tab:hover {
+  color: var(--ink);
+}
+
+/* Unterreiter als einzelne Pillen (brechen auch auf schmalen Bildschirmen sauber um) */
+.seg {
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  margin-bottom: 18px;
+}
+.seg button {
+  padding: 5px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+}
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.seg button:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Eingabefelder etwas großzügiger */
+.fld input,
+.fld select,
+.fld textarea,
+.grid-in input,
+.vecgrid input {
+  padding: 8px 11px;
+  border-radius: 9px;
+}
+.fld math-field {
+  border-radius: 9px;
+}
+.eqprev,
+.formul {
+  border-radius: 10px;
+}
+
+/* Blocküberschriften (Nullstellen, Extrema, …) mit Akzentbalken: jeder Ergebnisblock beginnt klar */
+h3.sub {
+  margin: 34px 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  line-height: 1.25;
+}
+
+/* Diagramme als Karten */
+.chart {
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(16, 32, 52, 0.07);
+}
+
+footer.fine {
+  margin-top: 28px;
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding-block: 24px 40px;
+  }
+  .tools {
+    padding: 14px 16px 24px;
+    border-radius: 14px;
   }
 }
