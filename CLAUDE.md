@@ -91,9 +91,11 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Automatischer Ausschnitt mit gleich skalierten Achsen (`fit` in `drawPoly`: die Achse mit dem größeren Maßstab
   wird aufgeweitet). Mausrad über einer Achse (Linie oder ihre Zahlen) zoomt nur diese Achse.
 - Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
-  Ziehen verschiebt. Touch (Tablet): ein Finger verschiebt, zwei Finger zoomen (Mittelpunkt auf einer Achse: nur
-  diese), Tippen zeigt die Werte; Gesten in `kdGestDown`/`kdGestApply` über window, weil `drawPoly` das SVG bei jeder
-  Bewegung neu aufbaut. Der Graph hat dafür `touch-action: none` (Seite scrollt außerhalb des Graphen). Eigener Ausschnitt in `chartState.pView`
+  Ziehen verschiebt. Touch (Tablet) wie bei Karten-Apps: ein Finger scrollt die Seite (auch über dem Graphen,
+  `touch-action: pan-y`), zwei Finger verschieben und zoomen beide Achsen (`kdTouchStart`, Touch-Events mit
+  `preventDefault` nur bei zwei Fingern, `gesturestart` gegen den iPad-Seitenzoom), Tippen zeigt die Werte.
+  Gesten laufen über window (`kdGestApply`), weil `drawPoly` das SVG bei jeder Bewegung neu aufbaut; die Legende
+  über den Reglern wird nur neu gesetzt, wenn sich ihr Inhalt ändert (`chartState.legKey`). Eigener Ausschnitt in `chartState.pView`
   (`null` = automatisch), er bleibt bei Termänderungen erhalten.
 - Funktionsgleichungen (Legende) stehen in `#pleg` über den Parameter-Schiebereglern, nicht im Diagramm; das
   heruntergeladene Bild enthält nur die Graphen mit Beschriftung am Kurvenende. Dateiname (`polyFileName`) aus

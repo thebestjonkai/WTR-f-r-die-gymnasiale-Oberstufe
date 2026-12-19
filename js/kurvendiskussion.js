@@ -62,9 +62,10 @@ function polyModel(c) {
     }
   };
 }
-/* Maus, Stift und Touch im Graphen: ein Zeiger verschiebt, zwei Finger zoomen (beginnt die Geste auf einer Achse,
-   nur diese). drawPoly baut die Zeichnung bei jeder Bewegung neu auf; deshalb hängen die Gesten an window und
-   rechnen vom Zustand bei Gestenbeginn aus (kdGest.v0, kdGest.starts). */
+/* Gesten im Graphen. Maus und Stift: Ziehen verschiebt. Touch: ein Finger scrollt die Seite wie überall,
+   zwei Finger verschieben und zoomen den Graphen (wie bei Karten-Apps, immer beide Achsen).
+   drawPoly baut die Zeichnung bei jeder Bewegung neu auf; deshalb hängen die Gesten an window und rechnen vom
+   Zustand bei Gestenbeginn aus (kdGest.v0, kdGest.starts). */
 const kdPtrs = new Map();
 let kdGest = null;
 /** Neuer Ausgangszustand, z. B. wenn ein Finger dazukommt oder losgelassen wird (sonst springt der Ausschnitt). */
@@ -130,6 +131,44 @@ function kdGestApply() {
   if (!G.moved) hideTip($('#pchart'));
   G.moved = true;
   drawPoly(chartState.p);
+}
+/* Touch mit zwei Fingern über Touch-Events: nur so lässt sich das Scrollen bzw. Seitenzoomen des Browsers gezielt
+   für Zwei-Finger-Gesten abschalten (iPad-Safari und Android-Chrome), während ein Finger die Seite scrollt. */
+let kdTouchOn = false;
+function kdTouchStart(e, geo) {
+  if (e.touches.length !== 2) return;
+  e.preventDefault();
+  kdPtrs.clear();
+  for (const t of e.touches) kdPtrs.set('t' + t.identifier, { x: t.clientX, y: t.clientY });
+  kdGest = { moved: false, raf: 0, axis: null, ...geo };
+  kdGestBase();
+  hideTip($('#pchart'));
+  if (!kdTouchOn) {
+    addEventListener('touchmove', kdTouchMove, { passive: false });
+    addEventListener('touchend', kdTouchEnd);
+    addEventListener('touchcancel', kdTouchEnd);
+    kdTouchOn = true;
+  }
+}
+function kdTouchMove(e) {
+  if (!kdGest) return;
+  e.preventDefault();
+  for (const t of e.touches) {
+    const id = 't' + t.identifier;
+    if (kdPtrs.has(id)) kdPtrs.set(id, { x: t.clientX, y: t.clientY });
+  }
+  if (!kdGest.raf) kdGest.raf = requestAnimationFrame(kdGestApply);
+}
+function kdTouchEnd(e) {
+  if (e.touches.length >= 2) return;
+  // Geste vorbei, sobald nicht mehr zwei Finger aufliegen
+  removeEventListener('touchmove', kdTouchMove);
+  removeEventListener('touchend', kdTouchEnd);
+  removeEventListener('touchcancel', kdTouchEnd);
+  kdTouchOn = false;
+  if (kdGest && kdGest.raf) cancelAnimationFrame(kdGest.raf);
+  kdGest = null;
+  kdPtrs.clear();
 }
 function kdGestUp(e) {
   if (!kdPtrs.delete(e.pointerId)) return;
@@ -448,16 +487,21 @@ function drawPoly(md) {
     });
     return '<path class="fn fn' + k + '" d="' + d + '"/>';
   }
-  const leg = ks
-    .map(
-      (k, j) =>
-        '<span><svg class="lnsw" width="28" height="10" aria-hidden="true"><line class="fn fn' +
-        k +
-        '" x1="1" y1="5" x2="27" y2="5"/></svg>' +
-        tex(md.tex(k) === null ? P_NAMES[k] : P_NAMES[k] + ' = ' + md.tex(k)) +
-        '</span>'
-    )
-    .join('');
+  // Legende nur neu setzen, wenn sich ihr Inhalt ändert: beim Verschieben und Zoomen bleibt sie gleich
+  const legKey = ks.map(k => k + ':' + md.tex(k)).join('|'),
+    legNew = legKey !== chartState.legKey;
+  const leg = !legNew
+    ? ''
+    : ks
+        .map(
+          k =>
+            '<span><svg class="lnsw" width="28" height="10" aria-hidden="true"><line class="fn fn' +
+            k +
+            '" x1="1" y1="5" x2="27" y2="5"/></svg>' +
+            tex(md.tex(k) === null ? P_NAMES[k] : P_NAMES[k] + ' = ' + md.tex(k)) +
+            '</span>'
+        )
+        .join('');
   el.innerHTML =
     '<div class="ptools" role="group" aria-label="Ausschnitt">' +
     '<button type="button" data-z="in" aria-label="Hineinzoomen">+</button>' +
@@ -468,7 +512,7 @@ function drawPoly(md) {
     '>Automatisch</button>' +
     '<span class="note">' +
     (matchMedia('(pointer: coarse)').matches
-      ? 'Zwei Finger: zoomen (auf einer Achse nur diese), ein Finger: verschieben, Tippen: Werte'
+      ? 'Zwei Finger: verschieben und zoomen, Tippen: Werte'
       : 'Mausrad: zoomen (auf einer Achse nur diese), Ziehen: verschieben') +
     '</span></div>' +
     noF +
@@ -484,7 +528,10 @@ function drawPoly(md) {
     g +
     '</svg>';
   // Funktionsgleichungen über den Schiebereglern, nicht im Diagramm (das Bild enthält nur die Graphen)
-  $('#pleg').innerHTML = '<div class="legend fnleg">' + leg + '</div>';
+  if (legNew || !$('#pleg').firstChild) {
+    $('#pleg').innerHTML = '<div class="legend fnleg">' + leg + '</div>';
+    chartState.legKey = legKey;
+  }
   chartDownloads(
     el,
     () => polyFileName(ks),
@@ -549,11 +596,17 @@ function drawPoly(md) {
     { passive: false }
   );
   // Ziehen (Maus, Stift, ein Finger) verschiebt, zwei Finger zoomen; Tippen zeigt die Werte an der Stelle
+  const geo = () => ({ r: svg.getBoundingClientRect(), g: { W, H, pw, ph, ml: m.l, mt: m.t } });
   svg.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' && e.button) return;
+    if (e.pointerType === 'touch' || e.button) return; // Touch: siehe touchstart und Tippen unten
     e.preventDefault();
-    kdGestDown(e, { r: svg.getBoundingClientRect(), g: { W, H, pw, ph, ml: m.l, mt: m.t } }, axisAt);
-    if (e.pointerType === 'touch' && kdPtrs.size === 1 && e.target === hit) tipAt(e);
+    kdGestDown(e, geo(), axisAt);
+  });
+  svg.addEventListener('touchstart', e => kdTouchStart(e, geo()), { passive: false });
+  svg.addEventListener('gesturestart', e => e.preventDefault()); // iPad: kein Seitenzoom über dem Graphen
+  // Tippen (Finger hebt ab, ohne dass gescrollt wurde – sonst bricht der Browser mit pointercancel ab)
+  hit.addEventListener('pointerup', e => {
+    if (e.pointerType === 'touch' && e.isPrimary && !kdGest) tipAt(e);
   });
   // Zeiger zeigt, wenn das Mausrad nur eine Achse zoomt
   svg.addEventListener('pointermove', e => {

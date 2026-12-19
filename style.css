@@ -1237,9 +1237,9 @@ i.ln4 {
 .unit-lab {
   color: var(--muted);
 }
-/* Graph der Kurvendiskussion: Touch-Gesten (verschieben, mit zwei Fingern zoomen) übernimmt das Skript */
+/* Graph der Kurvendiskussion: ein Finger scrollt die Seite, zwei Finger (verschieben, zoomen) übernimmt das Skript */
 #pchart > svg {
-  touch-action: none;
+  touch-action: pan-y;
 }
 /* Tablet und Handy: größere Ziele für Finger (mindestens etwa 40 px) und kein Doppeltipp-Zoom auf Bedienelementen */
 @media (pointer: coarse) {
