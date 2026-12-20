@@ -183,31 +183,46 @@ function kdGestUp(e) {
  * Teilstriche der x-Achse (x im Bogenmaß) für unit 'rad' (Dezimalzahlen), 'deg' (Grad, z. B. 90°) oder
  * 'pi' (Vielfache von π, z. B. 3π/2). n: gewünschte Anzahl, step/fmt: Schritt und Format für 'rad'.
  */
-function kdTicks(unit, x0, x1, n, step, fmt) {
-  const out = [];
-  if (unit === 'rad') {
-    for (let v = Math.ceil(x0 / step) * step; v <= x1; v += step)
-      out.push({ x: v, label: Math.abs(v) > step / 1e6 ? fmt(v, step) : '' });
-    return out;
-  }
-  const u = unit === 'deg' ? Math.PI / 180 : Math.PI, // Wert einer Einheit im Bogenmaß
-    span = (x1 - x0) / u / n;
-  const steps =
-    unit === 'deg'
-      ? [1, 2, 5, 10, 15, 30, 45, 90, 180, 360, 720, 1800, 3600, 7200, 18000, 36000]
-      : [1 / 12, 1 / 6, 1 / 4, 1 / 3, 1 / 2, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
-  const st = steps.find(s => s >= span) || steps[steps.length - 1];
-  for (let i = Math.ceil(x0 / u / st); i * st <= x1 / u + 1e-9; i++) {
-    const v = i * st;
+/* Karopapier: Kästchen immer quadratisch, Kantenlänge 0,5 cm bis 1 cm (96 px = 1 Zoll, so auch im Download) */
+const KD_CM = 96 / 2.54,
+  KD_U = { rad: 1, deg: Math.PI / 180, pi: Math.PI }; // Wert einer Achseneinheit im Bogenmaß
+/** Mögliche Kästchenweiten in der Einheit der Achse; benachbarte Werte höchstens Faktor 2 auseinander. */
+function kdSteps(unit) {
+  const dec = [];
+  for (let e = -6; e <= 8; e++) for (const f of [1, 2, 2.5, 5]) dec.push(f * 10 ** e);
+  if (unit === 'deg')
+    return [...dec.filter(v => v < 1), 1, 2, 3, 5, 10, 15, 30, 45, 90, 180, 360, 720, 1440, 2880];
+  if (unit === 'pi')
+    return [
+      ...dec.filter(v => v < 1 / 24),
+      ...[1 / 24, 1 / 12, 1 / 6, 1 / 4, 1 / 3, 1 / 2],
+      ...[1, 10, 100, 1000].flatMap(p => [1, 2, 3, 5].map(f => f * p))
+    ];
+  return dec;
+}
+/** Beschriftete Linien: c, 2c oder ein Vielfaches von c aus der Liste, mindestens min Pixel auseinander. */
+const kdLabelStep = (list, c, px, need) =>
+  [c, 2 * c, ...list.filter(L => L > 2 * c && Math.abs(L / c - Math.round(L / c)) < 1e-6)].find(
+    L => L * px >= need(L)
+  ) || c;
+/** Breite einer Achsenzahl in Pixeln (Schrift wie .chart .tick) */
+const kdTextW = (() => {
+  const cx = document.createElement('canvas').getContext('2d');
+  cx.font = '13px KaTeX_Main, serif';
+  return s => cx.measureText(s).width;
+})();
+/** Linien der x-Achse: alle Kästchengrenzen (Schritt c), beschriftet an den Vielfachen von L (beides in der Einheit). */
+function kdTicks(unit, x0, x1, c, L, fmt) {
+  const u = KD_U[unit],
+    out = [];
+  for (let i = Math.ceil(x0 / u / c - 1e-9); i * c <= x1 / u + 1e-9; i++) {
+    const v = i * c;
     let label = '';
-    if (Math.abs(v) > 1e-9) {
-      if (unit === 'deg')
-        label =
-          String(Number(v.toPrecision(6)))
-            .replace('.', ',')
-            .replace('-', '−') + '°';
+    if (Math.abs(v) > c / 1e6 && Math.abs(v / L - Math.round(v / L)) < 1e-6) {
+      if (unit === 'rad') label = fmt(v);
+      else if (unit === 'deg') label = fmt(v) + '°';
       else {
-        const q = rat(v, 24, 1e-9);
+        const q = rat(v, 48, 1e-9);
         label =
           (q.p < 0 ? '−' : '') +
           (Math.abs(q.p) === 1 ? '' : Math.abs(q.p)) +
@@ -267,6 +282,9 @@ function drawPoly(md) {
   if (!md) {
     el.innerHTML = '';
     $('#pleg').innerHTML = '';
+    chartState.pFull = null;
+    $('#pwrap').classList.remove('full');
+    document.body.classList.remove('pfull');
     return;
   }
   if (Array.isArray(md)) md = polyModel(md);
@@ -347,9 +365,22 @@ function drawPoly(md) {
     y0 -= yp;
     y1 += yp;
   }
-  const W = chartW(el),
-    H = Math.round(Math.min(420, Math.max(280, W * 0.55))),
-    m = { l: 50, r: 14, t: 12, b: 34 },
+  /* Vollbild (chartState.pFull: 'sq' | 'land' | 'port'): festes Seitenverhältnis, so groß wie das Fenster erlaubt;
+     pFullPad = Höhe von Werkzeugleiste und Download-Zeile, nach dem Zeichnen gemessen */
+  const full = chartState.pFull,
+    ratio = { sq: 1, land: 4 / 3, port: 3 / 4 }[full];
+  let W = chartW(el),
+    H = Math.round(Math.min(420, Math.max(280, W * 0.55)));
+  const wrap = $('#pwrap');
+  wrap.classList.toggle('full', !!full);
+  if (full) {
+    W = chartW(el); // im Vollbild verfügbare Breite
+    const ah = innerHeight - (chartState.pFullPad || 240);
+    W = Math.round(Math.max(240, Math.min(W, ah * ratio)));
+    H = Math.round(W / ratio);
+  }
+  document.body.classList.toggle('pfull', !!full);
+  const m = { l: 50, r: 14, t: 12, b: 34 },
     LEG_W = 70;
   /* Automatischer Ausschnitt: beide Achsen gleich skaliert (1 Einheit = gleich viele Pixel). Die Achse mit dem
      größeren Maßstab wird um ihre Mitte aufgeweitet; true, wenn sich der x-Bereich geändert hat. */
@@ -384,13 +415,49 @@ function drawPoly(md) {
     m.r += LEG_W;
     if (!view) fit(); // schmalere Zeichenfläche: nur der y-Bereich wächst, die Kurven bleiben
   }
-  chartState.pCur = { x0, x1, y0, y1 }; // zum Festhalten, wenn ein Schieberegler gezogen wird
   const pw = W - m.l - m.r,
     ph = H - m.t - m.b;
+  /* Quadratische Kästchen: x-Kästchen (xC) und y-Kästchen (yC) aus ihren Listen, beide gleich viele Pixel (cs)
+     breit; dafür wird der y-Bereich um seine Mitte gestreckt. Gewählt wird das Paar, das ihn am wenigsten ändert,
+     beim automatischen Ausschnitt nur größer (sonst fielen markante Punkte heraus). */
+  const unit = md.unit || 'rad',
+    xList = kdSteps(unit),
+    yList = kdSteps('rad'),
+    pxu = (pw / (x1 - x0)) * KD_U[unit],
+    ky = ph / (y1 - y0);
+  let cand = xList.filter(c => c * pxu >= KD_CM / 2 - 1e-6 && c * pxu <= KD_CM + 1e-6);
+  if (!cand.length) cand = [xList.find(c => c * pxu >= KD_CM / 2) || xList[xList.length - 1]];
+  const near = w => yList.reduce((a, b) => (Math.abs(Math.log(b / w)) < Math.abs(Math.log(a / w)) ? b : a)),
+    [xC, yC, cs] = cand
+      .map(c => {
+        const w = (c * pxu) / ky,
+          yc = view ? near(w) : yList.find(v => v >= w * (1 - 1e-9)) || yList[yList.length - 1];
+        return [c, yc, c * pxu];
+      })
+      .reduce((a, b) =>
+        Math.abs(Math.log(b[2] / b[1] / ky)) < Math.abs(Math.log(a[2] / a[1] / ky)) ? b : a
+      );
+  {
+    const c = (y0 + y1) / 2,
+      h = (ph * yC) / cs / 2;
+    [y0, y1] = [c - h, c + h];
+  }
+  if (view) chartState.pView = { x0, x1, y0, y1 }; // Gesten rechnen vom tatsächlich gezeigten Ausschnitt aus
+  chartState.pCur = { x0, x1, y0, y1 }; // zum Festhalten, wenn ein Schieberegler gezogen wird
   const X = x => m.l + ((x - x0) / (x1 - x0)) * pw;
-  const xStep = niceStep((x1 - x0) / Math.max(4, Math.floor(pw / 70))),
-    yStep = niceStep((y1 - y0) / Math.max(3, Math.floor(ph / 50)));
-  const fmt = (v, st) => fmtTick(Math.abs(v) < st / 1e6 ? 0 : v, st).replace('-', '−');
+  const fmt = v =>
+    String(Number(v.toPrecision(10)))
+      .replace('.', ',')
+      .replace('-', '−');
+  /* So viele Zahlen wie möglich: x-Zahlen brauchen ihre Breite plus 12 px Luft, y-Zahlen (untereinander) 17 px.
+     Gleich skalierte Achsen: auf beiden dieselben beschrifteten Werte (der x-Abstand braucht mehr Platz) */
+  const xL = kdLabelStep(
+      xList,
+      xC,
+      cs / xC,
+      L => 12 + Math.max(0, ...kdTicks(unit, x0, x1, L, L, fmt).map(t => kdTextW(t.label)))
+    ),
+    yL = unit === 'rad' && xC === yC ? xL : kdLabelStep(yList, yC, cs / yC, () => 17);
   let g =
     '<defs><clipPath id="pclip"><rect x="' +
     m.l +
@@ -403,13 +470,35 @@ function drawPoly(md) {
     '"/></clipPath></defs>';
   const yAxisX = x0 <= 0 && x1 >= 0 ? X(0) : m.l,
     xAxisY = y0 <= 0 && y1 >= 0 ? Y(0) : m.t + ph;
+  // Haken „Karos“: Gitterlinien; ohne sie nur kurze Striche an den beschrifteten Stellen der Achsen
+  const karo = $('#pgrid').checked;
+  let sc = ''; // Skala (Achsen, Striche, Zahlen): wird nach den Graphen gezeichnet, liegt also obenauf
   // x-Achse bei Winkelfunktionen wahlweise in Grad oder Vielfachen von π beschriftet (md.unit)
-  const unit = md.unit || 'rad';
-  for (const t of kdTicks(unit, x0, x1, Math.max(4, Math.floor(pw / 70)), xStep, fmt)) {
-    g +=
-      '<line class="grid" x1="' + X(t.x) + '" x2="' + X(t.x) + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-    if (t.label)
+  for (const t of kdTicks(unit, x0, x1, xC, xL, fmt)) {
+    if (karo)
       g +=
+        '<line class="grid" x1="' +
+        X(t.x) +
+        '" x2="' +
+        X(t.x) +
+        '" y1="' +
+        m.t +
+        '" y2="' +
+        (m.t + ph) +
+        '"/>';
+    else if (t.label)
+      sc +=
+        '<line class="axis0" x1="' +
+        X(t.x) +
+        '" x2="' +
+        X(t.x) +
+        '" y1="' +
+        (xAxisY - 4) +
+        '" y2="' +
+        (xAxisY + 4) +
+        '"/>';
+    if (t.label)
+      sc +=
         '<text class="tick" x="' +
         X(t.x) +
         '" y="' +
@@ -418,29 +507,45 @@ function drawPoly(md) {
         t.label +
         '</text>';
   }
-  for (let v = Math.ceil(y0 / yStep) * yStep; v <= y1; v += yStep) {
-    g += '<line class="grid" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
-    if (Math.abs(v) > yStep / 1e6)
+  for (let i = Math.ceil(y0 / yC - 1e-9); i * yC <= y1 + 1e-9; i++) {
+    const v = i * yC;
+    const onL = Math.abs(v) > yC / 1e6 && Math.abs(v / yL - Math.round(v / yL)) < 1e-6;
+    if (karo)
       g +=
+        '<line class="grid" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/>';
+    else if (onL)
+      sc +=
+        '<line class="axis0" x1="' +
+        (yAxisX - 4) +
+        '" x2="' +
+        (yAxisX + 4) +
+        '" y1="' +
+        Y(v) +
+        '" y2="' +
+        Y(v) +
+        '"/>';
+    if (onL)
+      sc +=
         '<text class="tick" x="' +
         Math.max(m.l - 6, yAxisX - 6) +
         '" y="' +
         (Y(v) + 4) +
         '" text-anchor="end">' +
-        fmt(v, yStep) +
+        fmt(v) +
         '</text>';
   }
-  g +=
+  sc +=
     '<line class="axis0" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + xAxisY + '" y2="' + xAxisY + '"/>';
-  g +=
+  sc +=
     '<line class="axis0" x1="' + yAxisX + '" x2="' + yAxisX + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-  g += '<text class="tick" x="' + (m.l + pw - 2) + '" y="' + (xAxisY - 6) + '" text-anchor="end">x</text>';
+  sc += '<text class="tick" x="' + (m.l + pw - 2) + '" y="' + (xAxisY - 6) + '" text-anchor="end">x</text>';
   g += '<g clip-path="url(#pclip)">';
   // f zuletzt zeichnen, damit der Graph von f obenauf liegt
   for (let j = fs.length - 1; j >= 0; j--) if (ks[j] !== 0) g += fnPath(ks[j], vals[j]);
   const j0 = ks.indexOf(0);
   if (j0 >= 0) g += fnPath(0, vals[j0]);
   g += '</g>';
+  g += sc;
   /* Beschriftung am rechten Ende jedes Graphen, damit die Zuordnung nicht nur an der Farbe hängt;
      ist sie nicht eindeutig, eine Legende wie bei GeoGebra rechts daneben (landet so auch im Download) */
   if (showLeg)
@@ -510,6 +615,29 @@ function drawPoly(md) {
     '<button type="button" data-z="auto"' +
     (view ? '' : ' disabled') +
     '>Automatisch</button>' +
+    '<button type="button" data-z="full">' +
+    (full ? 'Vollbild beenden' : 'Vollbild') +
+    '</button>' +
+    (full
+      ? '<div class="seg" role="group" aria-label="Seitenverhältnis">' +
+        [
+          ['sq', 'quadratisch'],
+          ['land', 'quer (4 : 3)'],
+          ['port', 'hochkant (3 : 4)']
+        ]
+          .map(
+            ([v, t]) =>
+              '<button type="button" data-asp="' +
+              v +
+              '" aria-pressed="' +
+              (v === full) +
+              '">' +
+              t +
+              '</button>'
+          )
+          .join('') +
+        '</div>'
+      : '') +
     '<span class="note">' +
     (matchMedia('(pointer: coarse)').matches
       ? 'Zwei Finger: verschieben und zoomen, Tippen: Werte'
@@ -541,8 +669,19 @@ function drawPoly(md) {
       return [[head, ...ks.map(k => P_NAMES[k])], ...xs.map((x, i) => [x / u, ...vals.map(v => v[i])])];
     }
   );
-  const svg = el.querySelector('svg:not(.katex svg)'),
-    hit = el.querySelector('.hit'),
+  const svg = el.querySelector('svg:not(.katex svg)');
+  if (full) {
+    // Platz für Haken, Legende, Regler und Knöpfe messen; hängt nur von der Breite ab, ein zweiter Durchlauf genügt
+    const top = wrap.getBoundingClientRect().top - wrap.scrollTop,
+      pad = Math.ceil(
+        el.querySelector('.dl').getBoundingClientRect().bottom - top - svg.getBoundingClientRect().height + 24
+      );
+    if (Math.abs(pad - (chartState.pFullPad || 240)) > 2) {
+      chartState.pFullPad = pad;
+      return drawPoly(chartState.p);
+    }
+  }
+  const hit = el.querySelector('.hit'),
     xh = el.querySelector('.xh'),
     dots = ks.map(k => el.querySelector('.fd' + k));
   /* Ausschnitt ändern: Knöpfe, Mausrad (um den Mauszeiger), Ziehen mit Maus oder Stift */
@@ -583,6 +722,10 @@ function drawPoly(md) {
     if (z === 'in' || z === 'out') zoomAt(f, f, x0 + w, y0 + h);
     if (z === 'origin') setView({ x0: -w, x1: w, y0: -h, y1: h });
     if (z === 'auto') setView(null);
+    if (z === 'full' || b.dataset.asp) {
+      chartState.pFull = z === 'full' ? (full ? null : 'land') : b.dataset.asp;
+      drawPoly(chartState.p);
+    }
   });
   svg.addEventListener(
     'wheel',
@@ -591,7 +734,12 @@ function drawPoly(md) {
       const p = toData(e),
         f = e.deltaY < 0 ? 1 / 1.2 : 1.2,
         ax = axisAt(e);
-      zoomAt(ax === 'y' ? 1 : f, ax === 'x' ? 1 : f, p.x, p.y);
+      if (!ax) return zoomAt(f, f, p.x, p.y);
+      // eine Achse: ihr Kästchen zählt eine Stufe mehr oder weniger (1, 2, 2,5, 5 …), die Kästchen bleiben quadratisch
+      const list = ax === 'x' ? xList : yList,
+        cur = ax === 'x' ? xC : yC,
+        nb = list[list.indexOf(cur) + (e.deltaY < 0 ? -1 : 1)];
+      if (nb) zoomAt(ax === 'x' ? nb / cur : 1, ax === 'y' ? nb / cur : 1, p.x, p.y);
     },
     { passive: false }
   );
@@ -636,7 +784,6 @@ function drawPoly(md) {
       dots[j].setAttribute('cy', Y(y));
       dots[j].setAttribute('visibility', vis ? 'visible' : 'hidden');
     });
-    const off = r.top - el.getBoundingClientRect().top;
     const txt =
       tex('x = ' + xT) +
       ys
@@ -655,7 +802,14 @@ function drawPoly(md) {
             '</span>'
         )
         .join('');
-    showTip(el, (X(x) * r.width) / W, off + ((m.t + 8) * r.height) / H + 110, txt);
+    // Einblendung über dem Zeiger, waagerecht an der gerundeten Stelle (Lage relativ zu el, svg kann eingerückt sein)
+    const er = el.getBoundingClientRect();
+    showTip(
+      el,
+      r.left - er.left - el.clientLeft + (X(x) * r.width) / W,
+      e.clientY - er.top - el.clientTop - 14,
+      txt
+    );
   }
   hit.addEventListener('pointerleave', e => {
     if (e.pointerType === 'touch') return; // nach dem Tippen stehen lassen
@@ -1648,3 +1802,11 @@ function kdFree(md) {
   html += '<h3 class="sub">Symmetrie</h3>' + resList(sy);
   return html;
 }
+
+// Esc beendet das Vollbild des Graphen
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && chartState.pFull) {
+    chartState.pFull = null;
+    drawPoly(chartState.p);
+  }
+});

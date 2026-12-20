@@ -89,14 +89,26 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   (`#punit-row`, `polyUnit`, Vorgabe Bogenmaß). Gerechnet wird immer im Bogenmaß; nur die Beschriftung der x-Achse
   (`kdTicks`), Tooltip und CSV-Spalte ändern sich, im Gradmaß zusätzlich alle x-Werte der Kurvendiskussion (N(180°|0)).
 - Automatischer Ausschnitt mit gleich skalierten Achsen (`fit` in `drawPoly`: die Achse mit dem größeren Maßstab
-  wird aufgeweitet). Mausrad über einer Achse (Linie oder ihre Zahlen) zoomt nur diese Achse.
-- Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“; Mausrad zoomt um den Zeiger,
+  wird aufgeweitet). Mausrad über einer Achse (Linie oder ihre Zahlen) zoomt nur diese Achse, in Stufen ihrer
+  Kästchenweite (1, 2, 2,5, 5 …).
+- Gitter wie Karopapier: Kästchen **immer quadratisch**, Kantenlänge 0,5 cm bis 1 cm bei 96 px/Zoll (`KD_CM`,
+  `kdSteps`); jede Achse hat ihre eigene Kästchenweite, der y-Bereich wird dafür um seine Mitte angepasst (automatisch
+  nur vergrößert). Haken „Karos“ (`#pgrid`, Vorgabe an); ohne ihn nur kurze Striche an den beschrifteten Stellen.
+  Die Skala (Achsen, Striche, Zahlen mit weißem Rand) liegt über den Graphen, nur das Gitter darunter.
+  Beschriftet wird so dicht wie möglich: jedes, jedes zweite oder ein weiter entferntes Kästchen (`kdLabelStep`;
+  x-Zahlen nach gemessener Breite `kdTextW` plus 12 px Luft, y-Zahlen 17 px), bei gleich skalierten
+  Achsen auf beiden dieselben Werte.
+  PNG-Downloads tragen 192 dpi (`pngDpi`), damit sie in Word in Originalgröße erscheinen.
+- Graph der Kurvendiskussion: Knöpfe +, −, „Ursprung zentrieren“, „Automatisch“, „Vollbild“; Mausrad zoomt um den Zeiger,
   Ziehen verschiebt. Touch (Tablet) wie bei Karten-Apps: ein Finger scrollt die Seite (auch über dem Graphen,
   `touch-action: pan-y`), zwei Finger verschieben und zoomen beide Achsen (`kdTouchStart`, Touch-Events mit
   `preventDefault` nur bei zwei Fingern, `gesturestart` gegen den iPad-Seitenzoom), Tippen zeigt die Werte.
   Gesten laufen über window (`kdGestApply`), weil `drawPoly` das SVG bei jeder Bewegung neu aufbaut; die Legende
-  über den Reglern wird nur neu gesetzt, wenn sich ihr Inhalt ändert (`chartState.legKey`). Eigener Ausschnitt in `chartState.pView`
-  (`null` = automatisch), er bleibt bei Termänderungen erhalten.
+  über den Reglern wird nur neu gesetzt, wenn sich ihr Inhalt ändert (`chartState.legKey`). Eigener Ausschnitt in
+  `chartState.pView` (`null` = automatisch), er bleibt bei Termänderungen erhalten.
+  Vollbild (`chartState.pFull`, Klasse `.full` an `#pwrap` = Haken, Einheit, Legende, Regler und Graph; Esc beendet): Seitenverhältnis quadratisch | quer 4 : 3 | hochkant 3 : 4
+  (Vorgabe quer), so groß wie das Fenster erlaubt; der Download hat dasselbe Format. Nur hier, nicht bei
+  Histogramm und Normalverteilung.
 - Funktionsgleichungen (Legende) stehen in `#pleg` über den Parameter-Schiebereglern, nicht im Diagramm; das
   heruntergeladene Bild enthält nur die Graphen mit Beschriftung am Kurvenende. Dateiname (`polyFileName`) aus
   den gezeichneten Graphen in der Reihenfolge F, f, f′ …: `F(x); f(x)=Term; f´(x); f´´(x); f´´´(x)`, Term wie

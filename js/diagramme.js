@@ -1110,9 +1110,30 @@ function chartPng(el, file) {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
     ctx.drawImage(img, 0, 0, W, H);
-    cv.toBlob(b => saveBlob(b, file), 'image/png');
+    cv.toBlob(b => b.arrayBuffer().then(buf => saveBlob(pngDpi(buf, 192), file)), 'image/png');
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/** PNG mit Auflösungsangabe (pHYs nach IHDR): doppelte Pixelzahl bei 192 dpi, so setzen Word & Co. das Bild
+    in Originalgröße ein (z. B. Kästchen der Kurvendiskussion 0,5 cm bis 1 cm). */
+function pngDpi(buf, dpi) {
+  const ppm = Math.round(dpi / 0.0254),
+    c = new Uint8Array(21),
+    dv = new DataView(c.buffer);
+  dv.setUint32(0, 9);
+  c.set([112, 72, 89, 115], 4); // „pHYs“
+  dv.setUint32(8, ppm);
+  dv.setUint32(12, ppm);
+  c[16] = 1; // Einheit: Meter
+  let crc = -1;
+  for (let i = 4; i < 17; i++) {
+    crc ^= c[i];
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  dv.setUint32(17, ~crc >>> 0);
+  const a = new Uint8Array(buf);
+  return new Blob([a.slice(0, 33), c, a.slice(33)], { type: 'image/png' });
 }
 
 if (typeof ResizeObserver !== 'undefined') {

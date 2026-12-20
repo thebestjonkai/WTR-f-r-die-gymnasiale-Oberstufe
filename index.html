@@ -92,33 +92,37 @@
               <div class="eqprev" id="pprev"></div>
               <div id="pout"></div>
               <h3 class="sub">Graphen</h3>
-              <div class="chk-row" id="pshow">
-                <label class="chk"
-                  ><input type="checkbox" value="4" /> Stammfunktion <span data-tex="F"></span> (mit
-                  <span data-tex="C = 0"></span>)</label
-                >
-                <label class="chk"
-                  ><input type="checkbox" value="0" checked /> <span data-tex="f"></span
-                ></label>
-                <label class="chk"><input type="checkbox" value="1" /> <span data-tex="f'"></span></label>
-                <label class="chk"><input type="checkbox" value="2" /> <span data-tex="f''"></span></label>
-                <label class="chk"><input type="checkbox" value="3" /> <span data-tex="f'''"></span></label>
-                <label class="chk"><input type="checkbox" id="pcolor" checked /> farbig</label>
-                <label class="chk"><input type="checkbox" id="plegend" /> Legende</label>
-              </div>
-              <!-- nur bei Winkelfunktionen: Beschriftung der x-Achse -->
-              <div class="chk-row" id="punit-row" hidden>
-                <span class="unit-lab">x-Achse:</span>
-                <div class="seg" data-group="punit">
-                  <button type="button" data-val="rad" aria-pressed="true">Bogenmaß</button>
-                  <button type="button" data-val="deg" aria-pressed="false">Gradmaß</button>
-                  <button type="button" data-val="pi" aria-pressed="false">Vielfache von π</button>
+              <!-- #pwrap: Haken, Legende, Regler und Graph; im Vollbild alles zusammen über der ganzen Seite -->
+              <div id="pwrap">
+                <div class="chk-row" id="pshow">
+                  <label class="chk"
+                    ><input type="checkbox" value="4" /> Stammfunktion <span data-tex="F"></span> (mit
+                    <span data-tex="C = 0"></span>)</label
+                  >
+                  <label class="chk"
+                    ><input type="checkbox" value="0" checked /> <span data-tex="f"></span
+                  ></label>
+                  <label class="chk"><input type="checkbox" value="1" /> <span data-tex="f'"></span></label>
+                  <label class="chk"><input type="checkbox" value="2" /> <span data-tex="f''"></span></label>
+                  <label class="chk"><input type="checkbox" value="3" /> <span data-tex="f'''"></span></label>
+                  <label class="chk"><input type="checkbox" id="pcolor" checked /> farbig</label>
+                  <label class="chk"><input type="checkbox" id="plegend" /> Legende</label>
+                  <label class="chk"><input type="checkbox" id="pgrid" checked /> Karos</label>
                 </div>
+                <!-- nur bei Winkelfunktionen: Beschriftung der x-Achse -->
+                <div class="chk-row" id="punit-row" hidden>
+                  <span class="unit-lab">x-Achse:</span>
+                  <div class="seg" data-group="punit">
+                    <button type="button" data-val="rad" aria-pressed="true">Bogenmaß</button>
+                    <button type="button" data-val="deg" aria-pressed="false">Gradmaß</button>
+                    <button type="button" data-val="pi" aria-pressed="false">Vielfache von π</button>
+                  </div>
+                </div>
+                <!-- Funktionsgleichungen (Legende), darunter Parameter mit Schieberegler, dann der Graph -->
+                <div id="pleg"></div>
+                <div class="fields" id="pparams" hidden></div>
+                <div class="chart" id="pchart"></div>
               </div>
-              <!-- Funktionsgleichungen (Legende), darunter Parameter mit Schieberegler, dann der Graph -->
-              <div id="pleg"></div>
-              <div class="fields" id="pparams" hidden></div>
-              <div class="chart" id="pchart"></div>
               <div id="pdisk"></div>
             </div>
 
