@@ -298,11 +298,7 @@ function drawPoly(md) {
     wanted.includes(4) && !md.fn(4)
       ? '<p class="chart-note">Die Stammfunktion F wird nur für Polynome gezeichnet.</p>'
       : '';
-  if (!ks.length) {
-    el.innerHTML = noF || '<p class="chart-note">Keine Funktion ausgewählt.</p>';
-    $('#pleg').innerHTML = '';
-    return;
-  }
+  // ohne gewählten Graphen trotzdem das leere Koordinatensystem zeichnen
   const fs = ks.map(k => md.fn(k));
   /* Markante Punkte ALLER gewählten Graphen bestimmen x- und y-Bereich, damit sie alle im Diagramm zu sehen
      sind; was dazwischen und außerhalb steil wird, schneidet der Rand ab. */

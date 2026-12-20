@@ -68,6 +68,7 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Jedes Diagramm bekommt am Ende der Zeichenfunktion `chartDownloads(el, name, rows)`: Knöpfe CSV (Semikolon,
   Dezimalkomma, für deutsches Excel), SVG (Stile eingebettet, Legende als Unicode-Text) und PNG (doppelte Auflösung).
 - Kurvendiskussion: Haken für F (Stammfunktion mit `C = 0`), f, f', f'', f'''; Vorgabe: nur f an.
+  Ohne Haken wird das leere Koordinatensystem gezeichnet (mit Knöpfen und Downloads).
   Alle Graphen **durchgezogen**, nur verschiedene Farben (in `#pchart` eigene Tokens): f blau, f' rot, f'' grün,
   f''' gelb, F türkis – mit dem Farbsehschwäche-Validator als Fünfergruppe geprüft (alle Paare ΔE ≥ 8,3). Weil Gelb
   und Türkis auf Weiß wenig Kontrast haben, trägt jeder Graph am rechten Ende seine Beschriftung (f, f′, …).
