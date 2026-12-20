@@ -119,6 +119,11 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
   „x von / bis“ (Vorgabe −10 bis 10). D aus dem Term (Nenner, `tan` …) und Rasterproben, W je zusammenhängendem
   Stück von D aus Extrema, Randwerten und Grenzwerten; zusätzlich „Verhalten an den Definitionslücken“
   (Polstelle, hebbare Lücke, Asymptoten). Die Stammfunktion F gibt es dort nicht.
+- Feld „D =“ (`#pc3`, `polyVals[3]`, `polyDomain` → `polyD`): eigener Definitionsbereich als Intervall in deutscher
+  Schreibweise (`[0; 5]`, `]0; inf[`, leer = maximal). Dann läuft auch ein Polynom über `fnModel`/`kdFree`:
+  `kdRestrict` macht f bis f''' außerhalb von D zu NaN, so passen sich D (Schnitt mit dem maximalen D), W mit
+  Randwerten, Nullstellen, Extrema, Ränder und Symmetrie von selbst an. Endliche Grenzen ersetzen den Suchbereich.
+  Im Graphen Randpunkte auf f (`.dend`: ausgefüllt = gehört zu D, hohl = nicht).
 
 ### Notationsvorgaben aus dem Unterricht (verbindlich)
 

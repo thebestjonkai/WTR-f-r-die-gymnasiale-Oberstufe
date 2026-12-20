@@ -12,7 +12,7 @@
 // Formelfeld von MathLive, falls geladen; sonst einfaches Textfeld mit Termschreibweise
 const HAS_MF = !!(window.customElements && customElements.get('math-field'));
 if (HAS_MF) MathLive.MathfieldElement.soundsDirectory = null;
-const polyVals = [HAS_MF ? 'x^3-2x^2-5x+6' : 'x^3 - 2x^2 - 5x + 6', '-10', '10'];
+const polyVals = [HAS_MF ? 'x^3-2x^2-5x+6' : 'x^3 - 2x^2 - 5x + 6', '-10', '10', ''];
 function buildPolyFields() {
   $('#pfields').classList.add('wide');
   $('#pfields').innerHTML =
@@ -25,6 +25,11 @@ function buildPolyFields() {
         '</math-field>'
       : '<input id="pc0" data-kb value="' + esc(polyVals[0]) + '">') +
     '</label>' +
+    '<label class="fld"><span>' +
+    tex('D =') +
+    ' <em>(leer: maximal; z. B. [0; 5] oder ]0; inf[)</em></span><input id="pc3" placeholder="ℝ" value="' +
+    esc(polyVals[3]) +
+    '"></label>' +
     ['x von', 'x bis']
       .map(
         (l, i) =>
@@ -44,6 +49,23 @@ function polyTerm() {
   const l = polyVals[0].replace(/^\s*[a-zA-Z]\s*(?:\m?left)?\(\s*x\s*(?:\m?right)?\)\s*=/, '');
   if (!l.trim()) throw new Error('Term fehlt');
   return latexToTerm(l);
+}
+/* Selbst festgelegter Definitionsbereich (Feld „D =“) als { lo, hi, cl, cr }, null = maximaler Definitionsbereich */
+let polyD = null;
+/** Liest „D =“: Intervall in deutscher Schreibweise, z. B. [0; 5], ]0; inf[, [-2; 3[ (auch runde Klammern). */
+function polyDomain() {
+  const s = polyVals[3].trim();
+  if (!s || /^(ℝ|R|\\mathbb\{R\})$/.test(s)) return null;
+  const m = s.match(/^([\[\]\(])(.*);(.*)([\[\]\)])$/);
+  if (!m) throw new Error('D als Intervall eingeben, z. B. [0; 5] oder ]0; inf[');
+  const val = t =>
+    /^\s*[-−+]?\s*(inf|unendlich|∞)\s*$/i.test(t)
+      ? (/[-−]/.test(t) ? -1 : 1) * Infinity
+      : evalNum(t.replace(',', '.'), 'Definitionsbereich');
+  const lo = val(m[2]),
+    hi = val(m[3]);
+  if (!(hi > lo)) throw new Error('D: Die rechte Grenze muss größer als die linke sein');
+  return { lo, hi, cl: m[1] === '[' && isFinite(lo), cr: m[4] === ']' && isFinite(hi) };
 }
 /* Parameter: jeder einzelne Buchstabe außer x, e, i (auch mit Index wie a_1), Vorgabe 1 */
 const polyParams = new Map();
@@ -337,6 +359,7 @@ function drawPolyFast() {
     const s = polyTerm(),
       extra = paramScope(termParams(s));
     try {
+      if (polyD) throw new Error(); // eigener Definitionsbereich: wie freie Funktionen
       md = polyFromTerm(s, extra);
     } catch (e) {
       md = fnGraph(s, extra);
@@ -349,9 +372,16 @@ function drawPolyFast() {
 }
 /** Freie Funktion (kein Polynom bis Grad 4): Nullstellen, Graph und Kurvendiskussion numerisch. */
 function calcFree(str, extra) {
-  const a = evalNum(polyVals[1], 'x von'),
+  let a = evalNum(polyVals[1], 'x von'),
     b = evalNum(polyVals[2], 'x bis');
   if (!(b > a)) throw new Error('„x bis“ muss größer als „x von“ sein');
+  // eigener Definitionsbereich: seine Grenzen ersetzen den Suchbereich, offene Seiten behalten ihn
+  if (polyD) {
+    const w = b - a;
+    if (isFinite(polyD.lo)) a = polyD.lo;
+    if (isFinite(polyD.hi)) b = polyD.hi;
+    if (!(b > a)) isFinite(polyD.lo) ? (b = a + w) : (a = b - w);
+  }
   const md = fnModel(str, a, b, extra);
   showUnitChoice(kdTermCache.trig);
   $('#pprev').innerHTML = tex('f(x) = ' + md.tex(0), true);
@@ -379,6 +409,11 @@ function calcPoly() {
       names = termParams(s);
     buildParams(names);
     const extra = paramScope(names);
+    polyD = polyDomain();
+    if (polyD && s.includes('='))
+      throw new Error('Mit eigenem Definitionsbereich nur Funktionsterme eingeben');
+    // eigener Definitionsbereich: auch Polynome numerisch (Ränder, Randwerte, Wertebereich auf D)
+    if (polyD) return calcFree(s, extra);
     try {
       c = polyFromTerm(s, extra);
     } catch (e) {

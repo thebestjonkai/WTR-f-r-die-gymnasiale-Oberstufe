@@ -503,6 +503,22 @@ h3.case {
   stroke-width: 2;
   pointer-events: none;
 }
+/* Ränder eines selbst festgelegten Definitionsbereichs: ausgefüllt = gehört zu D, hohl = nicht */
+.chart .dend {
+  fill: var(--c1);
+  stroke: var(--c1);
+  stroke-width: 2;
+}
+.chart .dend.open {
+  fill: #ffffff;
+}
+.bw .dend {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.bw .dend.open {
+  fill: #ffffff;
+}
 .chart .fn,
 .lnsw .fn {
   fill: none;

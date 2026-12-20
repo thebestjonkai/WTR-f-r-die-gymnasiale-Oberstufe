@@ -338,6 +338,19 @@ function drawPoly(md) {
   const sample = () => {
     xs = Array.from({ length: N + 1 }, (_, i) => x0 + ((x1 - x0) * i) / N);
     vals = fs.map(f => xs.map(x => f(x)));
+    /* Ränder eines eigenen Definitionsbereichs genau treffen, damit der Graph bis an sie heran reicht;
+       am offenen Rand gilt der Wert knapp innerhalb von D */
+    if (md.D)
+      for (const [p, dir] of [
+        [md.D.lo, 1],
+        [md.D.hi, -1]
+      ])
+        if (p > x0 && p < x1) {
+          const i = Math.round(((p - x0) / (x1 - x0)) * N),
+            q = p + dir * 1e-9 * Math.max(1, Math.abs(p));
+          xs[i] = p;
+          vals.forEach((v, j) => (v[i] = isFinite(fs[j](p)) ? fs[j](p) : fs[j](q)));
+        }
   };
   sample();
   /* y-Bereich: Werte an allen markanten Punkten; nur bei lauter Geraden der Verlauf im ganzen x-Bereich.
@@ -544,6 +557,23 @@ function drawPoly(md) {
   for (let j = fs.length - 1; j >= 0; j--) if (ks[j] !== 0) g += fnPath(ks[j], vals[j]);
   const j0 = ks.indexOf(0);
   if (j0 >= 0) g += fnPath(0, vals[j0]);
+  // Ränder des eigenen Definitionsbereichs auf f: ausgefüllt = gehört zu D, hohl = gehört nicht dazu
+  if (md.D && j0 >= 0)
+    for (const [p, closed] of [
+      [md.D.lo, md.D.cl],
+      [md.D.hi, md.D.cr]
+    ]) {
+      const y = md.raw(p);
+      if (p >= x0 && p <= x1 && isFinite(y) && y >= y0 && y <= y1)
+        g +=
+          '<circle class="dend' +
+          (closed ? '' : ' open') +
+          '" cx="' +
+          X(p).toFixed(1) +
+          '" cy="' +
+          Y(y).toFixed(1) +
+          '" r="4"/>';
+    }
   g += '</g>';
   g += sc;
   /* Beschriftung am rechten Ende jedes Graphen, damit die Zuordnung nicht nur an der Farbe hängt;
@@ -1219,7 +1249,7 @@ function kdLimit(f, p, side) {
 }
 /** Definitionsbereich: Stücke {l, r, cl, cr} (Grenzen ±Infinity, cl/cr = Grenze gehört dazu), Lücken, Hinweis. */
 function kdDomain(f, node, a, b, extra) {
-  if (kdAllReal(node, extra))
+  if (!polyD && kdAllReal(node, extra))
     return { all: true, runs: [{ l: -Infinity, r: Infinity, cl: false, cr: false }], pts: [] };
   const N = 2000,
     xs = Array.from({ length: N + 1 }, (_, i) => a + ((b - a) * i) / N),
@@ -1397,11 +1427,21 @@ function kdTerm(str) {
   c.str = str; // erst am Ende: bei einem Fehler oben bleibt der Speicher ungültig
   return c;
 }
+/** Liegt x im selbst festgelegten Definitionsbereich polyD? (ohne polyD: immer) */
+const kdInU = x =>
+  !polyD ||
+  ((x > polyD.lo || (polyD.cl && x === polyD.lo)) && (x < polyD.hi || (polyD.cr && x === polyD.hi)));
+/** Funktion auf polyD beschränken: außerhalb „nicht definiert“ (NaN). So passen sich D, Nullstellen, Extrema,
+ *  Wertebereich, Ränder, Symmetrie und Graph von selbst an. */
+const kdRestrict = g => (polyD ? x => (kdInU(x) ? g(x) : NaN) : g);
 /** Nur der Graph einer freien Funktion (f bis f'''), ohne Analyse – für das Ziehen eines Schiebereglers. */
 function fnGraph(str, extra) {
   const t = kdTerm(str),
-    evs = [0, 1, 2, 3].map(k => kdCompile(t.der(k), extra));
+    raw = [0, 1, 2, 3].map(k => kdCompile(t.der(k), extra)),
+    evs = raw.map(kdRestrict);
   return {
+    D: polyD,
+    raw: raw[0],
     fn: k => evs[k] || null,
     tex: t.tex,
     curved: () => true,
@@ -1421,7 +1461,7 @@ function fnModel(str, a, b, extra) {
   // symbolisch wären sie oft riesig und langsam
   const ev = k => {
     if (evs[k]) return evs[k];
-    if (k < 4) return (evs[k] = kdCompile(der(k), extra));
+    if (k < 4) return (evs[k] = kdRestrict(kdCompile(der(k), extra)));
     const g = ev(k - 1);
     return (evs[k] = x => {
       const h = (k === 4 ? 1e-4 : 1e-3) * Math.max(1, Math.abs(x));
@@ -1429,7 +1469,19 @@ function fnModel(str, a, b, extra) {
     });
   };
   const f = ev(0);
-  const dom = kdDomain(f, node, a, b, extra);
+  const dom = kdDomain(f, node, a, b, extra),
+    D = polyD,
+    raw = kdCompile(der(0), extra);
+  // eigener Definitionsbereich: Grenzen genau übernehmen; zum Rand gehört x nur, wenn f dort definiert ist
+  if (D) {
+    const near = (p, q) => Math.abs(p - q) < 1e-7 * Math.max(1, Math.abs(q));
+    for (const u of dom.runs) {
+      if (isFinite(D.lo) && near(u.l, D.lo)) [u.l, u.cl, u.cutL] = [D.lo, D.cl && isFinite(raw(D.lo)), false];
+      if (isFinite(D.hi) && near(u.r, D.hi)) [u.r, u.cr, u.cutR] = [D.hi, D.cr && isFinite(raw(D.hi)), false];
+    }
+    dom.cut = dom.runs.some(u => (u.cutL && isFinite(u.l)) || (u.cutR && isFinite(u.r)));
+    dom.all = false;
+  }
   if (!dom.runs.length)
     throw new Error(
       'f ist im Bereich von ' + decFmt(a).plain + ' bis ' + decFmt(b).plain + ' nirgends definiert'
@@ -1455,20 +1507,26 @@ function fnModel(str, a, b, extra) {
           .filter(inD));
   const xMarks = [...dom.pts];
   for (const u of dom.runs) for (const x of [u.l, u.r]) if (isFinite(x) && x > a && x < b) xMarks.push(x);
+  if (D) for (const x of [D.lo, D.hi]) if (isFinite(x)) xMarks.push(x); // Ränder von D sichtbar
   der(3); // f''' für die Legende vorab, damit Fehler beim Ableiten sofort auffallen
   return {
+    D,
+    raw,
     fn: k => (k < 4 ? ev(k) : null),
     tex: t.tex,
     unit: t.trig ? polyUnit : 'rad',
     curved: () => true,
     xMarks,
-    win: [a, b],
+    // eigener Definitionsbereich: etwas Rand um D, damit die Randpunkte nicht am Bildrand kleben
+    win: D ? [a - 0.05 * (b - a), b + 0.05 * (b - a)] : [a, b],
     keys: k => {
       const pts = [0, 1, 2].flatMap(j => roots(k + j)).map(x => ({ x, y: ev(k)(x) }));
       if (k === 0 && inD(0)) pts.push({ x: 0, y: f(0) });
       // dicht an Lücken und Rändern von D sind die (numerischen) höheren Ableitungen unzuverlässig
       const near = x => xMarks.some(q => Math.abs(x - q) < 1e-2 * Math.max(1, Math.abs(q)));
-      return pts.filter(p => isFinite(p.y) && !near(p.x));
+      const ends = k === 0 && D ? [D.lo, D.hi].filter(isFinite).map(x => ({ x, y: raw(x) })) : [];
+      // Randpunkte von f auf einem eigenen D gehören immer in den Ausschnitt
+      return [...pts.filter(p => !near(p.x)), ...ends].filter(p => isFinite(p.y));
     },
     f,
     ev,
@@ -1525,7 +1583,11 @@ function kdFree(md) {
   html +=
     '<h3 class="sub">Definitionsbereich</h3><div class="kd-line">' +
     tex('D = ' + kdSetTex(dom.runs, dom.pts, xFmt), true) +
-    (dom.all ? '' : '<span class="note">numerisch ermittelt ' + range + '</span>') +
+    (md.D
+      ? '<span class="note">selbst festgelegt (nur, wo f definiert ist)</span>'
+      : dom.all
+        ? ''
+        : '<span class="note">numerisch ermittelt ' + range + '</span>') +
     '</div>';
 
   // Extrema (für den Wertebereich schon hier)
@@ -1647,7 +1709,8 @@ function kdFree(md) {
   const merged = new Map();
   for (const [p, sides] of gaps) merged.set(p, [...(merged.get(p) || []), ...sides]);
   if (merged.size) {
-    html += '<h3 class="sub">Verhalten an den Definitionslücken</h3>';
+    html +=
+      '<h3 class="sub">Verhalten an den Definitionslücken' + (md.D ? ' und Rändern von D' : '') + '</h3>';
     for (const [p, sides] of [...merged].sort((q, r) => q[0] - r[0])) {
       const Ls = sides.sort().map(s => [s, lim(p, s)]);
       for (const [s, L] of Ls) {
