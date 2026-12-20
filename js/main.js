@@ -165,6 +165,10 @@ axisToggle('#hyauto', '#hyrng', v => {
   $('#hym').value = Number(v.yMax.toPrecision(3));
 });
 /* Kurvendiskussion: gewählte Graphen (f bis f''', Stammfunktion F) neu zeichnen */
+// Achsennamen: beim Tippen neu zeichnen
+$('#pshow').addEventListener('input', e => {
+  if (e.target.classList.contains('axname')) drawPoly(chartState.p);
+});
 $('#pshow').addEventListener('change', e => {
   if (e.target.id === 'plegend' && !e.target.checked) chartState.legOff = true; // Legende bewusst abgewählt
   drawPoly(chartState.p);

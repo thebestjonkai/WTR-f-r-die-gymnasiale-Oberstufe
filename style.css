@@ -560,8 +560,7 @@ h3.case {
   pointer-events: none;
 }
 .chart .axis0 {
-  stroke: var(--ink);
-  stroke-opacity: 0.6;
+  stroke: #000000;
   stroke-width: 1.2;
 }
 .chart .pdot {
@@ -659,7 +658,23 @@ math-field::part(menu-toggle) {
 }
 /* Kurvendiskussion: Ausschnitt per Knopf, Mausrad und Ziehen */
 /* Skala über den Graphen: Zahlen mit weißem Rand, damit eine Kurve sie nicht unleserlich macht */
+/* Felder für die Achsennamen in der Hakenzeile */
+.chk input.axname {
+  width: 6em;
+  height: auto;
+  cursor: text;
+  font: 15px var(--f-mono);
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--soft);
+  color: var(--ink);
+}
+#pchart .axn {
+  font-style: italic;
+}
 #pchart .tick {
+  fill: #000000; /* Skala schwarz, nicht grau */
   paint-order: stroke;
   stroke: #ffffff;
   stroke-width: 3px;

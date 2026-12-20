@@ -551,7 +551,22 @@ function drawPoly(md) {
     '<line class="axis0" x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + xAxisY + '" y2="' + xAxisY + '"/>';
   sc +=
     '<line class="axis0" x1="' + yAxisX + '" x2="' + yAxisX + '" y1="' + m.t + '" y2="' + (m.t + ph) + '"/>';
-  sc += '<text class="tick" x="' + (m.l + pw - 2) + '" y="' + (xAxisY - 6) + '" text-anchor="end">x</text>';
+  // Achsennamen (Felder #pxname, #pyname): x rechts über der x-Achse, y oben rechts neben der y-Achse
+  sc +=
+    '<text class="tick axn" x="' +
+    (m.l + pw - 2) +
+    '" y="' +
+    (xAxisY - 6) +
+    '" text-anchor="end">' +
+    esc($('#pxname').value) +
+    '</text>' +
+    '<text class="tick axn" x="' +
+    (yAxisX + 6) +
+    '" y="' +
+    (m.t + 12) +
+    '">' +
+    esc($('#pyname').value) +
+    '</text>';
   g += '<g clip-path="url(#pclip)">';
   // f zuletzt zeichnen, damit der Graph von f obenauf liegt
   for (let j = fs.length - 1; j >= 0; j--) if (ks[j] !== 0) g += fnPath(ks[j], vals[j]);

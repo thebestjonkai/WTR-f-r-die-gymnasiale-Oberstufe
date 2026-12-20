@@ -94,7 +94,8 @@ gehören nach `01-` bis `03-`. Eine neue Datei muss in `index.html` vor `main.js
 - Gitter wie Karopapier: Kästchen **immer quadratisch**, Kantenlänge 0,5 cm bis 1 cm bei 96 px/Zoll (`KD_CM`,
   `kdSteps`); jede Achse hat ihre eigene Kästchenweite, der y-Bereich wird dafür um seine Mitte angepasst (automatisch
   nur vergrößert). Haken „Karos“ (`#pgrid`, Vorgabe an); ohne ihn nur kurze Striche an den beschrifteten Stellen.
-  Die Skala (Achsen, Striche, Zahlen mit weißem Rand) liegt über den Graphen, nur das Gitter darunter.
+  Die Skala (Achsen, Striche, Zahlen mit weißem Rand, alles schwarz) liegt über den Graphen, nur das Gitter darunter.
+  Achsennamen frei wählbar (Felder `#pxname`, `#pyname` in der Hakenzeile, Vorgabe x und y; im SVG kursiv).
   Beschriftet wird so dicht wie möglich: jedes, jedes zweite oder ein weiter entferntes Kästchen (`kdLabelStep`;
   x-Zahlen nach gemessener Breite `kdTextW` plus 12 px Luft, y-Zahlen 17 px), bei gleich skalierten
   Achsen auf beiden dieselben Werte.
